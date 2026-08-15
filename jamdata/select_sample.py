@@ -162,9 +162,14 @@ def main(argv=None):
         f.write("\n".join(slugs) + "\n")
 
     total_subs = sum(int(jams[s]["submissions"] or 0) for s in slugs)
-    # 3 requests per jam (page + entries + results) at the 1/s floor.
+    # Measured throughput, not the 1 req/s floor: the throttle is a *minimum*
+    # interval and itch's own response time sits on top of it. Observed on
+    # this crawl: ~2.5 s per jam page, ~10 s per jam for entries+results on a
+    # ~650-submission jam, scaling with payload size.
+    mins = (len(slugs) * 2.5 + len(slugs) * 2 * 1.6 + total_subs * 0.0065) / 60
     print(f"\n{len(slugs)} jams, {total_subs:,} submissions -> {args.out}", file=sys.stderr)
-    print(f"estimated cost: ~{len(slugs)*3} requests, ~{len(slugs)*3/60:.0f} min at 1 req/s", file=sys.stderr)
+    print(f"estimated cost: ~{len(slugs)*3} requests, ~{mins/60:.1f} h at measured throughput", file=sys.stderr)
+    print(f"  (the 1 req/s floor alone would suggest {len(slugs)*3/3600:.1f} h; it is not the binding cost)", file=sys.stderr)
 
 
 if __name__ == "__main__":
