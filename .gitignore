@@ -1,0 +1,8 @@
+# Raw HTTP cache: reproducible by re-running the scrapers, and large.
+cache/
+
+# Derived tables. data/jams.csv is small enough to commit if you want a
+# fixed snapshot; entries.csv from a broad pull is not.
+data/
+__pycache__/
+*.pyc
