@@ -63,11 +63,11 @@ from collections import defaultdict
 csv.field_size_limit(10**9)
 
 # Ratings the average participant gives when jam size is not the constraint.
-# Measured, not guessed: median `given` across pilot editions where the cap
-# does not bind is 13.6 (p25 12.0, p75 15.5). That pilot is dominated by one
-# series, so re-run `analyze ratings` on the baseline sample and update this
-# before pooling widely -- every effort_ratio scales with it.
-TYPICAL_EFFORT = 14
+# Measured, not guessed: median `given` across stratified-sample editions
+# that actually ran participant voting and where the cap does not bind.
+# Re-run `analyze ratings` and update this if the sample changes -- every
+# effort_ratio scales inversely with it.
+TYPICAL_EFFORT = 12.5
 
 FIELDS = [
     "series_id",
@@ -79,6 +79,7 @@ FIELDS = [
     "ranked",
     "voting_days",
     "n_entries",
+    "has_voting",
     "total_ratings",
     "per_entry",
     "density",
@@ -145,6 +146,13 @@ def compute(entries_by_jam, jam_meta):
                 "ranked": meta.get("ranked", ""),
                 "voting_days": (vote_end - end).days if (vote_end and end) else "",
                 "n_entries": n,
+                # A jam can carry itch's "Ranked" flag while being judged by a
+                # jury or the host, with no participant voting at all. Every
+                # entry then has rating_count 0 -- which reads as "nobody
+                # played it" and is nothing of the kind. ~6% of Ranked
+                # editions in the stratified sample are like this. Always
+                # filter on this column before touching any rating metric.
+                "has_voting": int(total > 0),
                 "total_ratings": total,
                 "per_entry": round(total / n, 3),
                 # Undefined for a one-entry jam: there are no peers to rate you.

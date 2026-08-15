@@ -133,12 +133,16 @@ def panel_report(path):
 
 def ratings_report(path, series_path="data/series.csv"):
     with open(path, encoding="utf-8") as f:
-        rows = [r for r in csv.DictReader(f) if r["effort_ratio"] not in ("", None)]
+        all_rows = [r for r in csv.DictReader(f) if r["effort_ratio"] not in ("", None)]
+    # Jury-judged jams have no participant voting, so every entry reads as
+    # unrated. Including them fabricates evidence for the hypothesis.
+    rows = [r for r in all_rows if r.get("has_voting") != "0"]
     if not rows:
         print("no edition metrics; run rating_metrics first")
         return
 
-    print(f"editions with metrics: {len(rows)}")
+    excluded = len(all_rows) - len(rows)
+    print(f"editions with metrics: {len(rows)}" + (f"  ({excluded} jury-judged excluded)" if excluded else ""))
 
     # Calibration check for TYPICAL_EFFORT: in jams too big for size to bind,
     # how many entries does a participant actually rate?
@@ -155,7 +159,7 @@ def ratings_report(path, series_path="data/series.csv"):
         if r["year"]:
             by_year[r["year"]].append(r)
     print("\nplatform baseline by year (median across editions):")
-    print(f"  {'year':6} {'n_eds':>6} {'effort':>8} {'given':>7} {'closure':>8} {'zero%':>7} {'gini':>6}")
+    print(f"  {'year':6} {'n_eds':>6} {'effort':>8} {'given':>7} {'closure':>8} {'mean zero%':>11} {'any zero':>9} {'gini':>6}")
     for y in sorted(by_year):
         g = by_year[y]
         if len(g) < 3:
@@ -165,9 +169,11 @@ def ratings_report(path, series_path="data/series.csv"):
             v = [_f(r[k]) for r in g if _f(r[k]) is not None]
             return statistics.median(v) if v else float("nan")
 
+        zs = [_f(r["zero_share"], 0.0) for r in g]
         print(
             f"  {y:6} {len(g):>6} {med('effort_ratio'):>8.2f} {med('given'):>7.1f} "
-            f"{med('closure'):>8.2f} {med('zero_share'):>7.1%} {med('gini'):>6.2f}"
+            f"{med('closure'):>8.2f} {statistics.mean(zs):>11.2%} "
+            f"{sum(1 for v in zs if v > 0)/len(g):>9.0%} {med('gini'):>6.2f}"
         )
     print("  A decline here is the null hypothesis for every single-jam decline.")
 
