@@ -100,17 +100,96 @@ Two things worth knowing before trusting a column:
 `entries.json` is a few MB for a large jam. Pulling the whole population is
 tens of GB and many hours; pull the jams you need.
 
+## Measuring "played": the metric that breaks first
+
+The obvious measure — mean ratings per submission — is not comparable across
+jams, and reading it naively inverts the causal arrow.
+
+A participant rates on the order of **14 entries** regardless of jam size
+(median across pilot editions where size isn't the binding constraint; p25 12,
+p75 15.5). That single fact determines everything:
+
+- **Small jam.** With 13 entries, a participant can rate at most 12. Mean
+  ratings per entry is capped by the jam's own size, so it falls when the jam
+  shrinks *even if everyone still rates everything*. Ratings-per-entry and
+  participant count are the same variable wearing two hats.
+- **Large jam.** The cap never binds. GMTK 2026 has `density` 0.002 purely
+  because 10,365 entries exist — no attention collapse required.
+
+So `per_entry` and `density` fail in opposite directions, and neither can pool
+jams of different sizes. The column that can:
+
+```
+given        = sum(coolness) / n_entries      # entries the average participant rated
+effort_ratio = given / min(n-1, 14)           # fraction of achievable effort spent
+```
+
+Across the pilot this holds steady from 14 to 10,365 entries — Godot Wild 0.66,
+GMTK 0.71, Brackeys 0.93, Ebitengine 0.65 — where `density` spans 0.002 to 0.72
+over the same editions. Use `effort_ratio` when pooling; `cap_binds` flags which
+regime an edition is in.
+
+Also computed per edition: `closure` (share of ratings coming from inside the
+jam — 1.0 is a closed loop with no outside audience), `zero_share`, `p10`, and
+`gini` of attention. The mean is the wrong summary for a hypothesis about
+neglected entries; `zero_share` and `p10` are the literal reading.
+
+### Worked case: Ebitengine Game Jam
+
+| year | subs | per_entry | density | given | **effort_ratio** | closure | p10 |
+|---|---|---|---|---|---|---|---|
+| 2022 | 22 | 15.1 | 0.72 | 13.0 | 0.65 | 0.86 | 11 |
+| 2023 | 17 | 11.8 | 0.74 | 11.4 | 0.71 | 0.97 | 9 |
+| 2024 | 13 | 9.8 | 0.81 | 9.7 | **0.81** | 0.99 | 9 |
+| 2025 | 14 | 7.6 | 0.58 | 7.6 | 0.58 | 1.00 | 6 |
+| 2026 | 13 | 6.5 | 0.54 | 6.2 | **0.52** | 0.96 | 5 |
+
+Ratings per entry fell 15.1 → 6.5, which looks like the hypothesis confirming
+itself. It isn't, for 2022–2024: effort *rose* over that stretch (0.65 → 0.81).
+The jam shrank and the arithmetic followed. **2025 is where something real
+happens** — effort drops to 0.58 while submissions go *up* 13 → 14.
+
+Two further facts the mean hides: `zero_share` is 0.0% in all five years
+(minimum ratings 5–11, nobody went unplayed), and `closure` runs 0.86–1.00, so
+essentially every rating comes from another entrant. This jam has no outside
+audience at all, which is why its per-entry ratings track its size so tightly.
+
+## Sampling for a broad run
+
+`select_sample.py` builds the two frames, and both exclude unranked jams (no
+voting round, so ratings are structurally zero) and jams that ended within
+`--settle-days` (60) of the snapshot — **voting may still be open, and
+including them manufactures exactly the recent-decline artifact the hypothesis
+predicts.**
+
+| frame | jams | cost | answers |
+|---|---|---|---|
+| `--mode series --min-editions 4` | 2,332 (223 series: 106 dead, 111 censored) | ~2 h | does a jam's own effort_ratio fall before it dies? |
+| `--mode baseline --per-cell 12` | 605 across year × size strata | ~30 min | is effort_ratio drifting down platform-wide anyway? |
+
+The baseline is not optional. Without it, no single jam's decline means
+anything.
+
 ## Pipeline
 
 ```bash
-python3 -m jamdata.scrape_jam_list                       # -> data/jams.csv
-python3 -m jamdata.scrape_jam_pages --min-submissions 10 # -> data/jam_pages.csv
-python3 -m jamdata.scrape_entries                        # -> data/entries.csv, data/results.csv
-python3 -m jamdata.build_series                          # -> data/series.csv, data/editions.csv
-python3 -m jamdata.build_panel                           # -> data/panel.csv
+python3 -m jamdata.scrape_jam_list                        # -> data/jams.csv
+python3 -m jamdata.build_series --snapshot 2026-08-16     # -> data/series.csv, data/editions.csv
+
+python3 -m jamdata.select_sample --mode baseline --per-cell 12 --out data/sample_baseline.txt
+python3 -m jamdata.scrape_jam_pages --slug-file data/sample_baseline.txt --min-submissions 0
+python3 -m jamdata.scrape_entries                         # -> data/entries.csv, data/results.csv
+
+python3 -m jamdata.rating_metrics                         # -> data/edition_metrics.csv
+python3 -m jamdata.build_panel                            # -> data/panel.csv
 python3 -m jamdata.analyze series
+python3 -m jamdata.analyze ratings
 python3 -m jamdata.analyze panel
 ```
+
+`analyze ratings` prints the calibration for `TYPICAL_EFFORT` first — check it
+against the constant in `rating_metrics.py` and re-run if the sample moved it,
+since every `effort_ratio` scales with that number.
 
 Stdlib only, no dependencies. Every stage is resumable and re-reads its cache.
 Fitting the actual models (discrete-time logit, Cox, RDD) needs

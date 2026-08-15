@@ -131,14 +131,94 @@ def panel_report(path):
         print("  (only meaningful once entries are pulled broadly, not just for one series)")
 
 
+def ratings_report(path, series_path="data/series.csv"):
+    with open(path, encoding="utf-8") as f:
+        rows = [r for r in csv.DictReader(f) if r["effort_ratio"] not in ("", None)]
+    if not rows:
+        print("no edition metrics; run rating_metrics first")
+        return
+
+    print(f"editions with metrics: {len(rows)}")
+
+    # Calibration check for TYPICAL_EFFORT: in jams too big for size to bind,
+    # how many entries does a participant actually rate?
+    big = [_f(r["given"]) for r in rows if r["cap_binds"] == "0"]
+    if big:
+        print(f"\nratings given per participant, jams where size does not bind (n={len(big)}):")
+        print(f"  median {statistics.median(big):.1f}   " f"p25 {sorted(big)[len(big)//4]:.1f}   p75 {sorted(big)[3*len(big)//4]:.1f}")
+        print("  (this is what TYPICAL_EFFORT in rating_metrics.py should be set near)")
+
+    # Platform-wide drift. Without this, any single jam's decline is
+    # uninterpretable -- it could just be what every jam looks like now.
+    by_year = defaultdict(list)
+    for r in rows:
+        if r["year"]:
+            by_year[r["year"]].append(r)
+    print("\nplatform baseline by year (median across editions):")
+    print(f"  {'year':6} {'n_eds':>6} {'effort':>8} {'given':>7} {'closure':>8} {'zero%':>7} {'gini':>6}")
+    for y in sorted(by_year):
+        g = by_year[y]
+        if len(g) < 3:
+            continue
+
+        def med(k):
+            v = [_f(r[k]) for r in g if _f(r[k]) is not None]
+            return statistics.median(v) if v else float("nan")
+
+        print(
+            f"  {y:6} {len(g):>6} {med('effort_ratio'):>8.2f} {med('given'):>7.1f} "
+            f"{med('closure'):>8.2f} {med('zero_share'):>7.1%} {med('gini'):>6.2f}"
+        )
+    print("  A decline here is the null hypothesis for every single-jam decline.")
+
+    # Within-series direction of travel, split by whether the series died.
+    status = {}
+    try:
+        with open(series_path, encoding="utf-8") as f:
+            status = {r["series_id"]: r["status"] for r in csv.DictReader(f)}
+    except FileNotFoundError:
+        pass
+
+    by_series = defaultdict(list)
+    for r in rows:
+        if r["series_id"]:
+            by_series[r["series_id"]].append(r)
+
+    trends = defaultdict(list)
+    for sid, eds in by_series.items():
+        if len(eds) < 4:
+            continue
+        eds.sort(key=lambda r: r["ended_at"])
+        h = len(eds) // 2
+        early = statistics.median([_f(r["effort_ratio"]) for r in eds[:h]])
+        late = statistics.median([_f(r["effort_ratio"]) for r in eds[h:]])
+        trends[status.get(sid, "?")].append(late - early)
+
+    if trends:
+        print("\nchange in effort_ratio, first half of a series vs second half:")
+        print(f"  {'status':20} {'series':>7} {'median change':>14} {'share declining':>16}")
+        for st, deltas in sorted(trends.items(), key=lambda x: -len(x[1])):
+            dec = sum(1 for d in deltas if d < 0) / len(deltas)
+            print(f"  {st:20} {len(deltas):>7} {statistics.median(deltas):>+14.3f} {dec:>15.0%}")
+        print("  The hypothesis predicts dead series decline more than surviving ones.")
+        if len(trends) < 2 or all(len(v) < 5 for v in trends.values()):
+            print("  NOT ENOUGH SERIES YET -- pull data/sample_series.txt before reading this.")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("what", choices=["series", "panel"])
+    ap.add_argument("what", choices=["series", "panel", "ratings"])
     ap.add_argument("--path", default="")
     args = ap.parse_args(argv)
-    path = args.path or ("data/series.csv" if args.what == "series" else "data/panel.csv")
+    default = {
+        "series": "data/series.csv",
+        "panel": "data/panel.csv",
+        "ratings": "data/edition_metrics.csv",
+    }[args.what]
+    path = args.path or default
+    fn = {"series": series_report, "panel": panel_report, "ratings": ratings_report}[args.what]
     try:
-        (series_report if args.what == "series" else panel_report)(path)
+        fn(path)
     except FileNotFoundError:
         print(f"{path} not found -- run the build step first", file=sys.stderr)
         return 1
