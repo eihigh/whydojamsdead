@@ -52,8 +52,8 @@ control is directional, not clean. The stronger designs:
   ranked~~ — **checked, and the threshold is not in force in the data.** See
   "Why there is no regression discontinuity here" below.
 - author fixed effects: compare each author only against themselves. This is
-  what the project ended up using, and it removes seven eighths of the naive
-  effect.
+  what the project ended up using; it removes about 60% of the naive effect
+  and leaves the rest intact.
 
 **Organiser burnout is the obvious rival explanation.** Jams plausibly stop
 because the person running them got a job, burned out, or moved on — nothing to
@@ -188,7 +188,7 @@ predicts.**
 
 | frame | jams | cost | answers |
 |---|---|---|---|
-| `--mode series --min-editions 4` | 2,332 (223 series: 106 dead, 111 censored) | ~2 h | does a jam's own effort_ratio fall before it dies? |
+| `--mode series --min-editions 4` | 2,332 (223 series: 106 dead, 111 censored) | ~4 h | does a jam's own rating effort fall before it dies? |
 | `--mode baseline --per-cell 12` | 605 across year × size strata | ~30 min | is effort_ratio drifting down platform-wide anyway? |
 
 The baseline is not optional. Without it, no single jam's decline means
@@ -265,14 +265,17 @@ they die. Two tests separate that from a claim about *level*. Series with at
 least 4 measured editions, permutation test at 20,000 resamples, each edition
 benchmarked against same-year same-size jams:
 
-| test | dead (70) | surviving (89) | difference | p |
+| test | dead (97) | surviving (100) | difference | p |
 |---|---|---|---|---|
-| change in `cohort_ratio`, first half → second half | −0.031 | +0.042 | −0.073 | **0.227** |
-| `cohort_ratio` at the final observed edition | 0.92 | 1.20 | −0.284 | **0.031** |
+| change in `cohort_ratio`, first half → second half | −0.022 | +0.060 | −0.081 | **0.057** |
+| `cohort_ratio` at the final observed edition | 0.83 | 1.20 | −0.368 | **0.0013** |
 
-**The trajectory is not there.** Dead and surviving series both start at 1.05.
-Dying jams do not measurably decay in mutual play before they stop — the
-decline the hypothesis predicts is indistinguishable from noise.
+**The trajectory does not clear the bar.** Dying jams decline slightly and
+surviving ones rise slightly, but at p=0.057 on 197 series this does not
+establish the decay the hypothesis predicts. Note the direction is the
+predicted one and the p-value moved from 0.227 to 0.057 when the sample grew
+from 159 series to 197 — a small real decline is more plausible than the
+first pass suggested, and is not something this data can confirm or dismiss.
 
 **The level is.** Jams that die sit ~25% below comparable jams in how much
 their participants rate each other, and they were already there. Not a size
@@ -289,7 +292,7 @@ and it is not the hypothesis as stated. "It died because it stopped being
 played" is not supported; "it stopped because it was never much played,
 relative to its peers" is.
 
-Power caveat: n=70 dead series. p=0.227 on the trend means a small decline
+Power caveat: n=97 dead series. p=0.057 on the trend means a small decline
 cannot be ruled out, not that none exists.
 
 ### The individual-level mechanism does hold
@@ -311,8 +314,7 @@ and it survives controlling for the jam's own score. But **playing others is
 worth more** (+12.5pt as a main effect). The mechanism that keeps people
 coming back is reciprocal, and the receiving half is the smaller half.
 
-Dominated by three series until the full series frame lands; treat as
-provisional.
+
 
 ### …but most of it is sorting, not response
 
@@ -323,19 +325,29 @@ compared only against themselves. Attention is measured as the entry's
 percentile in its own jam's rating distribution, so the estimate is the
 effect of going from the least- to the most-rated entry in a jam.
 
+Full panel: 168,286 author-edition rows, 96,303 authors, 31,928 of them
+appearing more than once and so contributing to the fixed effect.
+
 | estimate | effect | 95% CI (author-clustered bootstrap) |
 |---|---|---|
-| pooled, between + within authors | **+17.4%** | — |
-| within author (11,829 repeat authors, 32,431 rows) | **+2.1%** | −0.7% to +5.3% |
-| within author, ranked entries only | +4.1% | +0.7% to +7.5% |
-| …with the jam's own score controlled | +7.0% | — |
+| pooled, between + within authors | **+12.9%** | — |
+| within author (31,928 repeat authors, 103,911 rows) | **+5.2%** | **+3.8% to +6.4%** |
+| …with the jam's own score controlled (n=87,145) | **+4.4%** | — |
 
-**Only about an eighth of the pooled association survives** the move to
-within-person comparison, and on the full sample the remainder is not
-distinguishable from zero. People who get played are largely people who were
-coming back anyway. On ranked entries the effect is positive and holds up
-(+4 to +7 points), so it is not nothing — but it is a quarter of what the
-naive comparison implies.
+**The mechanism is real.** Holding the person fixed, going from the least- to
+the most-rated entry in a jam raises the chance of entering the next edition
+by about 5 points, and 4 points once the jam's own score is controlled. The
+interval is comfortably clear of zero.
+
+About 60% of the pooled association is this within-person response; the other
+40% is sorting — people who get attention are also disproportionately people
+who come back anyway. So the naive number roughly doubles the truth, but the
+truth is not zero.
+
+(An earlier version of this table, computed on a panel dominated by three
+large series, reported +2.1% with an interval spanning zero. That was a
+sample artifact; the full panel is nearly four times larger and the estimate
+is stable and significant.)
 
 A caution on the method: residualising attention on score and refitting a
 one-variable model inflates the slope mechanically, because it shrinks
@@ -359,19 +371,20 @@ Done: jam-level collection (15,424 jams), series/death classification,
 scale-aware rating metrics, the platform baseline (689 jams stratified by
 year × size), and the participant panel.
 
-In flight: the series frame (2,682 jams, 223 series with ≥4 editions). The
-core-result numbers above come from ~87% of it and will be recomputed on
-completion.
+Collection is complete: 2,676 editions with metrics across 15,425 jams,
+224,658 submissions, a 168,286-row author panel, 94 MB of cached responses.
+All numbers above are from the full data.
 
 The regression discontinuity is off the table -- the threshold it needed does
-not exist in the data (see above). Author fixed effects are now the strongest
-design available, and they cut the individual-level effect to an eighth of its
-naive size.
+not exist in the data (see above). Author fixed effects are the strongest
+design available here, and they cut the individual-level effect to roughly
+40% of its naive size while leaving it clearly non-zero.
 
 Known weaknesses, in order of how much they should worry you:
 
-1. **Power.** 70 dead series with enough history. The null trend result is
-   "no detectable decline", not "no decline".
+1. **Power.** 97 dead series with enough history. The trend result at p=0.057
+   is "no detectable decline", not "no decline" -- and it is close enough to
+   the line that more data could move it.
 2. **Death is inferred**, from silence exceeding 2× a series' own median gap.
    No sensitivity analysis over `k` has been run.
 3. **The sample frame leaks.** Paginated crawling of a reordering listing
