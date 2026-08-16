@@ -1,395 +1,311 @@
 # whydojamsdead
 
-Testing the hypothesis that **game jams die because the games don't get played**.
+**「game jam は遊ばれないことで死んでいく」**という仮説を、itch.io の公開データで検証する。
 
-The claim as stated isn't testable — neither "played" nor "died" is observable.
-This repo pins both to measurable proxies, then tries hard to break the
-resulting association before believing it.
+この主張はそのままでは検証できない。「遊ばれた」も「死んだ」も観測できないからだ。ここでは両方を測定可能な代理変数に落とし、出てきた関連を信じる前に壊しにかかる。
 
-## The hypothesis, decomposed
+図つきレポート: **[ジャムは遊ばれずに死ぬのか](https://claude.ai/code/artifact/89267956-cb09-4142-acff-e8068879e051)**（ローカルは [report/index.html](report/index.html)）
 
-The claim is really a causal chain:
+---
 
-> submissions go unplayed → authors don't come back → the jam shrinks → it stops happening
+## 結論から
 
-Each link needs a different test, and they get progressively harder to fake:
+| # | 問い | 結果 |
+|---|---|---|
+| 1 | 遊ばれた作者は戻ってくるか | **支持。** 同一人物内で +5.2pt（95%CI +3.8〜+6.4） |
+| 2 | 死ぬジャムは死ぬ前に遊ばれなくなるか | **不支持。** 軌跡は検出できない（p=0.057） |
+| 3 | 死ぬジャムは元から遊ばれていないか | **支持。** 同規模比 0.83 vs 1.20（p=0.0013） |
+| 4 | 相互評価の水準は成長を予測するか | **不支持。** ρ = −0.03（p=0.68）、13変数すべて有意なし |
 
-| # | Link | Unit | Test |
-|---|------|------|------|
-| 1 | unplayed → shrinking | jam edition | does ratings-per-submission at edition *N* predict submission count at *N+1*, within series? |
-| 2 | unplayed → author churn | **author** | does the number of ratings an author's entry received predict whether they submit again, holding score fixed? |
-| 3 | shrinking → death | series | survival analysis on inter-edition gaps |
+仮説の**メカニズムは本物**だった。だが**それがジャムの死に集計されていく経路は確認できなかった**。死んだシリーズの50.8%は主催者の完全撤退と同時に起きており、そもそも92.6%のシリーズは3回目に到達しない。
 
-**Link 2 is the load-bearing one.** It's the only one where the treatment
-varies *within* a single jam edition, so jam-level popularity can't explain it.
-Everything else is easy to confound.
+最も整合的な読みは「遊ばれなくなったから死んだ」ではなく、**「相互に遊び合う文化を持つかどうかがコミュニティの固定的な性質としてあり、それが薄いジャムが続かない」**。
 
-### Proxies
+---
 
-- **"played"** → `rating_count` on the entry. Downloads and views are visible
-  only to the page owner, so this is the best public signal. It measures
-  *rated*, not *played* — a systematic undercount, and entries can be played
-  without being rated.
-- **"died"** → the series held no further edition within `k ×` its own median
-  inter-edition gap (`k=2` by default), and none is scheduled. Recent series
-  are right-censored, not assumed alive forever.
+## 「相互に遊び合う文化」があると、具体的に何が変わるのか
 
-## The confounders that will eat this study
+これが本題だ。シリーズを相互評価の水準（`cohort_ratio` の中央値）で三等分すると、変わるものと変わらないものがはっきり分かれる。
 
-Stated up front because they determine whether any result means anything.
-
-**Jam popularity drives everything.** A jam nobody cares about has few ratings
-*and* dies. The naive correlation is guaranteed and worthless. Link 2 is the
-answer: compare authors *inside* the same edition, where jam-level popularity
-is constant by construction.
-
-**Quality confounds attention.** Good games get rated more *and* their authors
-are more likely to be the type who returns. Controlling with the jam's own
-score/rank is crude — the score is itself computed from the ratings — so this
-control is directional, not clean. The stronger designs:
-
-- ~~a regression discontinuity at the minimum-rating-count threshold for being
-  ranked~~ — **checked, and the threshold is not in force in the data.** See
-  "Why there is no regression discontinuity here" below.
-- author fixed effects: compare each author only against themselves. This is
-  what the project ended up using; it removes about 60% of the naive effect
-  and leaves the rest intact.
-
-**Organiser burnout is the obvious rival explanation.** Jams plausibly stop
-because the person running them got a job, burned out, or moved on — nothing to
-do with whether the games were played. `build_series.py` tests this for free:
-if a dead series' host kept running *other* jams afterwards, they dropped this
-one deliberately; if they ran nothing at all, they simply left. If the second
-case dominates, the hypothesis is largely dead and no amount of rating-count
-analysis rescues it.
-
-**Survivorship in the sample frame.** Jams whose pages were deleted never enter
-the listing. The crawl covers what itch still serves; a Wayback comparison of
-old listing snapshots would bound what's missing. Not implemented.
-
-**The listing is not a stable ordering.** 420 pages × 50 cards yields 21,000
-card slots but only 15,424 distinct jams — 26% are repeats across pages. The
-listing reorders under the crawler, which means it can also *skip* jams that
-shift from an unvisited page to a visited one. Page-by-page crawling therefore
-gives an unknown-but-nonzero miss rate. If that matters for your estimate,
-crawl by a stable sort key rather than by offset.
-
-## Data
-
-All of it is public and unauthenticated. `entries.json` / `results.json` are
-undocumented endpoints that itch staff have publicly described as fine to
-consume from scripts, while explicitly not guaranteeing the schema — so the
-parsers fail soft rather than assume shape. `robots.txt` does not disallow
-`/jam*` paths. Requests are serialised at 1/sec with a contact address in the
-User-Agent, and every response is cached on disk so re-runs cost nothing.
-
-| Source | Gives |
-|---|---|
-| `/jams/past?page=N` (~420 pages, ~21k jams) | slug, title, **host accounts**, end date, joined, submissions, ranked flag |
-| `/jam/{slug}` | numeric jam id, start / submission-end / **voting-end** dates |
-| `/jam/{id}/entries.json` | per submission: author id, created_at, `rating_count`, `coolness` |
-| `/jam/{id}/results.json` | rank, per-criterion scores, rating counts |
-
-Two things worth knowing before trusting a column:
-
-- listing counters are abbreviated above ~10k (`37k`), so `joined` is
-  ±2 significant digits at the top end. `submissions` is exact in the range
-  that matters. Both carry an `*_approx` flag.
-- `results.json` can list *more* rows than `entries.json` for the same jam
-  (7328 vs 7259 for GMTK 2024), so join on `game_id`, never on row position.
-
-`entries.json` is a few MB for a large jam. Pulling the whole population is
-tens of GB and many hours; pull the jams you need.
-
-## Measuring "played": the metric that breaks first
-
-The obvious measure — mean ratings per submission — is not comparable across
-jams, and reading it naively inverts the causal arrow.
-
-A participant rates on the order of **10 entries** regardless of jam size
-(median `given` across stratified-sample editions where size isn't the binding
-constraint; p25 6.4, p75 13.5 — and see the warning about this constant below).
-That single fact determines everything:
-
-- **Small jam.** With 13 entries, a participant can rate at most 12. Mean
-  ratings per entry is capped by the jam's own size, so it falls when the jam
-  shrinks *even if everyone still rates everything*. Ratings-per-entry and
-  participant count are the same variable wearing two hats.
-- **Large jam.** The cap never binds. GMTK 2026 has `density` 0.002 purely
-  because 10,365 entries exist — no attention collapse required.
-
-So `per_entry` and `density` fail in opposite directions, and neither can pool
-jams of different sizes. The column that can:
-
-```
-given        = sum(coolness) / n_entries      # entries the average participant rated
-effort_ratio = given / min(n-1, TYPICAL_EFFORT)
-cohort_ratio = given / median(given of same-year, same-size-bucket editions)
-```
-
-`effort_ratio` was the first attempt and it has a flaw: `TYPICAL_EFFORT` is a
-single global constant, and it moved 13.6 → 12.0 → 10.2 as the sample widened,
-dragging every value with it. It also hides that the platform trend is not
-uniform — between 2022 and 2026 the 5–40 entry cohort fell 16% while the 401+
-cohort was flat.
-
-**`cohort_ratio` is the column to use.** It benchmarks each edition against
-same-year same-size jams, is stable under resampling (median 1.00, p10 0.30,
-p90 1.69 over 601 editions), and turns "ratings fell" into the question that
-matters: did this jam fall *relative to comparable jams*, or *with* them?
-
-Also computed per edition: `closure` (share of ratings coming from inside the
-jam — 1.0 is a closed loop with no outside audience), `zero_share`, `p10`, and
-`gini` of attention. The mean is the wrong summary for a hypothesis about
-neglected entries; `zero_share` and `p10` are the literal reading.
-
-### Worked case: Ebitengine Game Jam
-
-| year | subs | per_entry | density | given | **effort_ratio** | closure | p10 |
-|---|---|---|---|---|---|---|---|
-| 2022 | 22 | 15.1 | 0.72 | 13.0 | 0.65 | 0.86 | 11 |
-| 2023 | 17 | 11.8 | 0.74 | 11.4 | 0.71 | 0.97 | 9 |
-| 2024 | 13 | 9.8 | 0.81 | 9.7 | **0.81** | 0.99 | 9 |
-| 2025 | 14 | 7.6 | 0.58 | 7.6 | 0.58 | 1.00 | 6 |
-| 2026 | 13 | 6.5 | 0.54 | 6.2 | **0.52** | 0.96 | 5 |
-
-Ratings per entry fell 15.1 → 6.5, which looks like the hypothesis confirming
-itself. It isn't, for 2022–2024: effort *rose* over that stretch (0.65 → 0.81).
-The jam shrank and the arithmetic followed.
-
-Benchmarked against same-year jams of the same size, the story changes again —
-and this supersedes an earlier reading of this table as a break in 2025:
-
-| year | 2022 | 2023 | 2024 | 2025 | 2026 |
-|---|---|---|---|---|---|
-| `cohort_ratio` | **1.99** | 1.73 | 1.67 | 1.57 | **1.13** |
-
-Not a break. A monotone four-year regression to the mean. Ebitengine was an
-exceptionally engaged small jam — twice the mutual-rating rate of a typical
-jam its size — and is now an ordinary one. The unusual year was 2022, not
-2026. Its cohort also fell 16% over the same window, so roughly a third of the
-−52% drop in `given` is the small-jam trend and the rest is losing its
-exceptional status.
-
-Two further facts the mean hides, **specific to this jam and not general** —
-across the stratified sample 22% of editions do have at least one unrated
-entry, up to 31%: `zero_share` is 0.0% in all five years
-(minimum ratings 5–11, nobody went unplayed), and `closure` runs 0.86–1.00, so
-essentially every rating comes from another entrant. This jam has no outside
-audience at all, which is why its per-entry ratings track its size so tightly.
-
-## Sampling for a broad run
-
-`select_sample.py` builds the two frames, and both exclude unranked jams (no
-voting round, so ratings are structurally zero) and jams that ended within
-`--settle-days` (60) of the snapshot — **voting may still be open, and
-including them manufactures exactly the recent-decline artifact the hypothesis
-predicts.**
-
-| frame | jams | cost | answers |
+| | 低い群 (n=68) | 中位 (n=67) | 高い群 (n=68) |
 |---|---|---|---|
-| `--mode series --min-editions 4` | 2,332 (223 series: 106 dead, 111 censored) | ~4 h | does a jam's own rating effort fall before it dies? |
-| `--mode baseline --per-cell 12` | 605 across year × size strata | ~30 min | is effort_ratio drifting down platform-wide anyway? |
+| **止まった割合** | 56.2% | 60.3% | **30.8%** |
+| **最不遇作品が受けた評価数 (p10)** | 2.5 | 5.0 | **8.0** |
+| **未評価作品が出たエディション率** | 23.7% | 12.5% | **6.8%** |
+| 作者の次回定着率 | 13.8% | 10.9% | 17.1% |
+| 外部観客の少なさ (closure) | 74.0% | 85.9% | 87.8% |
+| 1回あたり投稿数 | 12.0 | 23.5 | 31.8 |
+| **開催回数** | **6.0** | **6.0** | **6.0** |
 
-The baseline is not optional. Without it, no single jam's decline means
-anything.
+低い群と高い群で「止まった割合」の差は **+25.5pt（順列検定 p=0.0039）**。ここは確かに効いている。
 
-## Pipeline
+### 変わるのは平均ではなく「床」
+
+一番はっきりした差は `p10` だ。**相互評価の薄いジャムでは、最も不遇な作品が受け取る評価は2〜3件。厚いジャムでは8件。** 未評価のまま終わる作品が出るエディションの割合も 23.7% → 6.8% と3分の1以下になる。
+
+前述のとおり、1作あたりの評価数の**平均**はジャムの規模でほぼ決まってしまう（参加者1人が評価する本数は規模によらず10本前後なので、算術的にそうなる）。文化が決めているのは平均ではなく、**分布の下側が見捨てられるかどうか**だ。
+
+これは仮説の言い分を、より狭く、より確からしい形に彫り直す。「ジャムが遊ばれない」ことは起きていない。起きているのは**「そのジャムの中の不遇な何割かが遊ばれない」**であり、それが起きやすいジャムが止まりやすい。
+
+### 変わらないもの
+
+**開催回数は三群とも6回で完全に同じ。** 文化の厚いジャムが長く続くわけではない。止まりにくいだけだ。そして成長は予測しない（ρ = −0.03）。
+
+関係は単調でもない。中位群の「止まった割合」60.3% は低い群より高く、定着率も中位群が最低（10.9%）。効いているのは上位群の分離であって、きれいな用量反応ではない。
+
+---
+
+## 実例: 零細から最大手まで
+
+規模で3桁、開催回数で40倍違う7つのシリーズに当てはめる。
+
+| ジャム | 回 | 期間 | 投稿数 | 間隔 | cohort | p10 | closure | 定着 | 新規 | 状態 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| GMTK Game Jam | 7 | 2020–26 | 5,086–10,365 | 356日 | 1.00 | 7 | **0.63** | 25.0% | 74% | 継続 |
+| Brackeys Game Jam | 14 | 2018–26 | 153–2,208 | 183日 | 1.26 | 4 | 0.90 | 10.4% | 83% | 継続 |
+| Godot Wild Jam | 93 | 2018–26 | 14–268 | 28日 | 1.20 | 8 | 0.90 | 12.7% | **63%** | 継続 |
+| Mini Jam | 190 | 2018–26 | 10–379 | 14日 | 0.95 | 3 | 0.96 | 8.8% | 68% | 継続 |
+| ScoreSpace Jam | 24 | 2020–25 | 32–169 | 68日 | 1.10 | 5 | 0.98 | **2.3%** | **91%** | **停止** |
+| Themed Horror Game Jam | 21 | 2021–26 | 7–80 | 70日 | **0.64** | 3 | 0.76 | 4.0% | 88% | 継続 |
+| Ebitengine Game Jam | 5 | 2022–26 | 13–22 | 365日 | **1.56** | 9 | 0.97 | 31.8% | 70% | 継続 |
+
+### 最大手 — GMTK Game Jam
+
+1万件を超える唯一のジャム。特異なのは `closure` **0.63** で、**評価の37%がジャムの外から来ている**。他はどれも0.76〜0.98、つまり参加者同士で閉じている。GMTK だけが「参加していない人が遊びに来る」規模に達している。
+
+にもかかわらず `cohort_ratio` は 1.00 でぴったり標準、`p10` も7で特別ではない。**外部観客がいることと、参加者が互いを遊ぶことは別の話**だ。定着率25.0%は高いが、これは年1回・新規74%という構成の中で「戻ってくる人はちゃんと戻る」ことを意味する。
+
+### 高頻度の両極 — Godot Wild Jam と Mini Jam
+
+どちらも中規模で超長寿だが、性格が正反対だ。
+
+**Godot Wild Jam**（93回、月1回、投稿69件）は `cohort_ratio` 1.20、`p10` 8、そして**新規率63%と全ケース中で最も低い**。つまり4割近くが常連で、その常連が互いをよく遊んでいる。この研究で「厚い文化」と呼んでいるものの典型例。
+
+**Mini Jam**（190回、隔週、投稿78件）は同じ規模帯なのに `cohort_ratio` 0.95、`p10` **3**。隔週というペースで回数を稼いでいるが、1回あたりの相互評価は標準以下で、不遇な作品は3件しか評価されない。どちらも止まっていないが、中身の密度は倍以上違う。
+
+### 反例1: 文化があっても止まる — ScoreSpace Jam
+
+`cohort_ratio` 1.10 と標準以上、`closure` 0.98 で完全な相互評価ループ。それでも24回で停止した。
+
+決定的なのは別の数字だ。**定着率2.3%、新規率91%**（パネル2,078行）。ほぼ毎回まったく新しい参加者で構成される回転ドアだった。相互評価の水準は保たれていたが、それは「毎回集まった知らない者同士がその場では互いを評価した」というだけで、コミュニティが蓄積していない。
+
+**相互評価の水準は、コミュニティが継続しているかどうかを保証しない。** この反例は、`cohort_ratio` が測っているのが「1回のイベントの中での行儀の良さ」であって「人の定着」ではないことを示している。
+
+### 反例2: 文化がなくても続く — Themed Horror Game Jam
+
+逆方向の反例。`cohort_ratio` **0.64** は全ケース中で最低、`p10` は3、定着率4.0%。それでも21回続いている。
+
+`closure` 0.76 が示唆的で、評価の4分の1は外から来ている。ホラーという明確なニッチが、参加者以外の観客と、毎回新しい参加者（新規88%）を供給し続けている。**相互評価が薄くても、外から人が来る限りジャムは回る。**
+
+### 零細 — Ebitengine Game Jam
+
+投稿13〜22件、年1回、5回開催。**`cohort_ratio` 1.56 は7ケース中で最高、`p10` 9 も最高、定着率31.8% も最高**。相互評価の文化という観点では、このリストで最も濃い。
+
+1作あたり評価数は5年で 15.1 → 6.5 と半減以下になっており、これだけ見れば仮説がそのまま当てはまるように見える。だが同規模・同年のジャムと比べると **2.27 → 1.11**、つまり「標準の2.3倍だったコミュニティが普通の水準に戻った」であって、標準を下回ってはいない。断絶ではなく4年かけた平均回帰で、減少幅の約3分の1は小規模ジャム全体の傾向（同期間にコホート自体が16%低下）による。
+
+規模が小さいことは相互評価の薄さを意味しない。むしろ全員が全員を遊べる規模なので、`p10` は最大手の GMTK（7）より高い9になる。**零細ジャムの「1作あたり評価数が少ない」は、遊ばれていないことの証拠にはならない。**
+
+なお定着率31.8%はパネル66行から出た数字なので、他ケース（2,000〜42,000行）と同じ精度では読めない。
+
+### 横断して見えること
+
+- **規模と文化は独立。** 最大手の GMTK は cohort 1.00、零細の Ebitengine は 1.56。
+- **文化と継続も独立ではないが決定的でもない。** ScoreSpace は文化があって止まり、Themed Horror は文化がなくて続いている。
+- **「続く」には少なくとも2つの別ルートがある。** 常連が互いを遊ぶ内向きのルート（Godot Wild、Ebitengine）と、外から人が来続ける外向きのルート（GMTK、Themed Horror）。`closure` がこの2つを分ける。
+- **止まったジャムに共通していたのは定着率の低さ**であって、相互評価の水準そのものではない可能性がある。ただし本研究は定着率を成長・生存の予測子として有意に検出できていない（ρ=+0.101, p=0.168）ので、これは203シリーズでは検定できなかった仮説として残る。
+
+---
+
+## 仮説の分解
+
+主張は実際には因果連鎖だ。
+
+> 投稿が遊ばれない → 作者が戻らない → ジャムが縮小する → 開催されなくなる
+
+各リンクは別の検証を要し、順に誤魔化しにくくなる。
+
+| # | リンク | 単位 | 検証 |
+|---|---|---|---|
+| 1 | 遊ばれない → 縮小 | エディション | 第N回の相互評価が第N+1回の投稿数を予測するか |
+| 2 | 遊ばれない → 離脱 | **作者** | 受け取った評価数が再参加を予測するか（質を固定して） |
+| 3 | 縮小 → 死 | シリーズ | 開催間隔の生存分析 |
+
+**リンク2が要**。処置が単一エディションの**内部**で変動する唯一のリンクなので、ジャムの人気度では説明できない。
+
+### 代理変数
+
+- **「遊ばれた」** → 投稿の `rating_count`。DL数・閲覧数はページ所有者にしか見えないので、これが最良の公開シグナル。measure しているのは「評価された」であって「遊ばれた」ではない。
+- **「死んだ」** → 自シリーズの中央開催間隔の `k` 倍（既定 k=2）を超えて次回がなく、告知もない。直近シリーズは右打ち切り。
+
+---
+
+## この研究を食い殺す交絡
+
+**ジャムの人気が全部を駆動する。** 誰も関心を持たないジャムは評価も少ないし死にもする。素朴な相関は保証されているし無価値だ。リンク2が答え — 同一エディション内で作者を比べれば、ジャムの人気度は構造的に一定になる。
+
+**質が注目を交絡する。** 良いゲームは評価も多く、その作者は戻ってくるタイプでもある。ジャム自身のスコアで統制するのは粗い（スコア自体が評価から計算される）ので方向性しか担保しない。より強い設計:
+
+- ~~ランク付与の最低評価数閾値での回帰不連続~~ — **確認したが、閾値はデータ上機能していなかった。**後述。
+- **作者固定効果**: 各作者を自分自身とだけ比較する。最終的に採用した設計で、素朴な効果の約6割を除去する。
+
+**主催者のバーンアウトが有力な対抗説明。** `build_series.py` がこれを無料で検定する。死んだシリーズのホストがその後**別の**ジャムを開催していれば意図的に手放したのであり、何も開催していなければ単に去ったのだ。**結果は50.8%が完全撤退**（最終開催から中央値756日の沈黙）。この半分については、作品が遊ばれたかは原因になり得ない。
+
+**標本枠の生存バイアス。** ページごと削除されたジャムはリスティングに現れない。Wayback との突き合わせで bound できるが未実装。
+
+**リスティングの並びは安定していない。** 420ページ×50枚 = 21,000スロットに対しユニークは15,425 — 26%が重複。クローラの下で並びが動くので、未訪問ページから訪問済みページへ移動したジャムは**取りこぼす**。実際に Ebitengine Game Jam 2025 が欠落し、手動補完した。
+
+---
+
+## データ
+
+すべて公開・認証不要。`entries.json` / `results.json` は非公開エンドポイントだが、itch のスタッフがスクリプトからの利用を問題ないと公言している（ただしスキーマは保証しないと明言）ので、パーサは形を仮定せず fail soft にしてある。`robots.txt` は `/jam*` を禁止していない。リクエストは1秒間隔に直列化し、User-Agent に連絡先を入れ、全レスポンスをディスクにキャッシュする。
+
+| ソース | 取れるもの |
+|---|---|
+| `/jams/past?page=N`（約420ページ） | slug、タイトル、**ホストアカウント**、終了日、参加者数、投稿数、ランク有無 |
+| `/jam/{slug}` | 数値 jam id、開始 / 提出締切 / **投票終了**日 |
+| `/jam/{id}/entries.json` | 投稿ごとの作者ID、created_at、`rating_count`、`coolness` |
+| `/jam/{id}/results.json` | 順位、評価軸別スコア、評価数 |
+
+列を信じる前に知っておくべきこと:
+
+- リスティングの数値は約10k超で丸められる（`37k`）ので、`joined` は上限域で有効数字2桁。`submissions` は実用域では正確。両方に `*_approx` フラグがある。
+- `results.json` は同じジャムで `entries.json` **より多く**行を返しうる（GMTK 2024 で 7328 vs 7259）。結合は必ず `game_id` で行うこと。
+- **`ranked=1` でも参加者投票がないジャムがある。** Kenney Jam や Extra Credits はホスト/審査員が審査するため評価キューが存在せず、全作品が `rating_count=0` になる。層化標本の約6%（5,619投稿）がこれで、除外しないと「全員が誰にも遊ばれなかった」という**仮説を偽って裏付ける最強の証拠**として集計に入る。`has_voting` 列で必ず除外すること。
+
+---
+
+## 「遊ばれた」の測り方 — 最初に壊れる指標
+
+素朴な「1作あたり評価数」はジャムをまたいで比較できないし、素直に読むと因果の矢印が逆転する。
+
+参加者が評価する本数は**ジャムの規模によらず10本前後**（規模が制約にならないエディションでの `given` 中央値、p25 6.4 / p75 13.5）。この一点が全部を決める。
+
+- **小さいジャム。** 13投稿なら1人が評価できるのは最大12本。1作あたり評価数はジャム自身のサイズに頭打ちされるので、**全員が全部評価していても縮小すれば下がる**。
+- **大きいジャム。** 頭打ちが効かない。GMTK 2026 の `density` 0.002 は1万作品が存在するというだけの意味だ。
+
+`per_entry` と `density` は逆方向に壊れ、どちらも規模の違うジャムをプールできない。プールできるのは:
+
+```
+given        = coolness総和 / 投稿数         # 平均的参加者が評価した本数
+effort_ratio = given / min(n-1, TYPICAL_EFFORT)
+cohort_ratio = given / 同年・同規模帯エディションの given 中央値
+```
+
+`effort_ratio` は最初の試みで欠陥がある。`TYPICAL_EFFORT` は単一のグローバル定数で、標本を広げるたびに 13.6 → 12.0 → 10.2 と動き、全値を引きずった。さらにプラットフォームの傾向が一様でないことを隠す — 2022年から2026年で 5-40件帯は16%下がったが、401件+帯は横ばいだった。
+
+**使うべきは `cohort_ratio`。** 同年・同規模のジャムを基準にするので再標本化に対して安定で（601エディションで中央値1.00、p10 0.30、p90 1.69）、「評価が減った」を答えるべき問いに変換する — **比較可能なジャムに対して落ちたのか、それとも一緒に落ちたのか**。
+
+エディションごとに他に計算するもの: `closure`（評価のうちジャム内部から来た割合 — 1.0 は外部の観客がいない閉じたループ）、`zero_share`、`p10`、注目の `gini`。「放置された作品」についての仮説に平均は不適切な要約で、`zero_share` と `p10` が字義通りの読みにあたる。
+
+---
+
+## 標本設計
+
+`select_sample.py` が2つの枠を作る。どちらも未ランクジャムと、スナップショットから `--settle-days`（60日）以内に終了したジャムを除外する。後者は重要で、**投票期間中のジャムを含めると近年ほど評価が少ないという、仮説が予測するのとまったく同じ人工的トレンドが捏造される**。
+
+| 枠 | 対象 | コスト | 答える問い |
+|---|---|---|---|
+| `--mode series --min-editions 4` | 2,336ジャム（223シリーズ） | 約4時間 | 自分の相互評価は死ぬ前に落ちるか |
+| `--mode baseline --per-cell 12` | 605ジャム（年×規模で層化） | 約30分 | そもそも全体が落ちていないか |
+
+ベースラインは必須。これがなければ個別ジャムの低下には何の意味もない。コスト見積もりは実測スループット基準（1req/秒のスロットルは**最小間隔**であってスループットではない）。
+
+---
+
+## パイプライン
 
 ```bash
-python3 -m jamdata.scrape_jam_list                        # -> data/jams.csv
-python3 -m jamdata.build_series --snapshot 2026-08-16     # -> data/series.csv, data/editions.csv
+python3 -m jamdata.scrape_jam_list                         # -> data/jams.csv
+python3 -m jamdata.build_series --snapshot 2026-08-16      # -> data/series.csv, data/editions.csv
 
 python3 -m jamdata.select_sample --mode baseline --per-cell 12 --out data/sample_baseline.txt
 python3 -m jamdata.scrape_jam_pages --slug-file data/sample_baseline.txt --min-submissions 0
-python3 -m jamdata.scrape_entries                         # -> data/entries.csv, data/results.csv
+python3 -m jamdata.scrape_entries                          # -> data/entries.csv, data/results.csv
 
-python3 -m jamdata.rating_metrics                         # -> data/edition_metrics.csv
-python3 -m jamdata.build_panel                            # -> data/panel.csv
+python3 -m jamdata.rating_metrics                          # -> data/edition_metrics.csv
+python3 -m jamdata.build_panel                             # -> data/panel.csv
+python3 -m jamdata.growth                                  # -> data/growth.csv
+
 python3 -m jamdata.analyze series
 python3 -m jamdata.analyze ratings
 python3 -m jamdata.analyze panel
+python3 -m jamdata.within_author
 ```
 
-`analyze ratings` prints the calibration for `TYPICAL_EFFORT` first — check it
-against the constant in `rating_metrics.py` and re-run if the sample moved it,
-since every `effort_ratio` scales with that number.
+シリーズ枠を一括で回すなら `./run_series_frame.sh`。
 
-Stdlib only, no dependencies. Every stage is resumable and re-reads its cache.
-Fitting the actual models (discrete-time logit, Cox, RDD) needs
-`pip install pandas statsmodels lifelines` and is not in here — `analyze.py`
-only checks whether the association survives stratification by jam size and
-score, which is the cheap way to find out if there's anything to model.
+標準ライブラリのみ、依存なし。全段レジューム可能でキャッシュを読み直す。実際のモデル（離散時間ロジット、Cox）を当てるには `pip install pandas statsmodels lifelines` が要るが、ここには含めていない。
 
-## What the jam-level data says so far
+`analyze ratings` は最初に `TYPICAL_EFFORT` の校正値を出す。標本が動かしたなら更新して再実行すること — 全 `effort_ratio` がこの数値に比例する。
 
-Snapshot 2026-08-16, `k=2`, 15,424 past jams → 10,250 series.
+---
 
-**Most jams are not a series at all.** 92.6% never reached a third edition. The
-hypothesis is framed around jams that decline and stop, but the modal outcome
-on itch is a single event that was never intended to repeat. Only 737 series
-have enough history to have a death to explain.
+## 中核結果: 軌跡ではなく性質
 
-**Among those, deaths split about evenly with organiser exits.**
+仮説は**変化**についての主張だ — 遊ばれなくなり、それから死ぬ。2つの検定がそれを**水準**についての主張から切り分ける。4回以上のエディションを持つシリーズ、順列検定20,000回。
 
-| Dead series (368) | n | share |
-|---|---|---|
-| organiser ran other jams afterwards — this jam was dropped | 181 | 49.2% |
-| organiser ran no further jam at all | 187 | 50.8% |
-
-Half of all deaths coincide with the organiser leaving itch's jam scene
-entirely (median 756 days of silence since their last jam of any kind). For
-those, "the games weren't played" cannot be the operative cause — nothing
-about the submissions explains an organiser who stopped running everything.
-The hypothesis has at most the other half to work with, and even there
-"dropped this jam" is consistent with plain loss of interest.
-
-**Dying series are smaller at the end** — median 8 submissions in the final
-edition vs 20 for series still alive. Directionally consistent with the
-hypothesis and equally consistent with "small jams die", which is why the
-participant-level test matters.
-
-### Caveat that changed the numbers
-
-An earlier version keyed series on the exact host string. Co-hosts get added
-and reordered between editions, which split Trijam into three series, Brackeys
-into 14 one-offs, and manufactured deaths for series that never stopped. The
-union-find grouping fixed it — and moved the organiser-exit share from 58% to
-50.8%. Any result here is highly sensitive to how editions are grouped; check
-`data/series.csv` against jams you know before trusting a number.
-
-## The core result: a trait, not a trajectory
-
-The hypothesis is a claim about *change* — jams stop being played, and then
-they die. Two tests separate that from a claim about *level*. Series with at
-least 4 measured editions, permutation test at 20,000 resamples, each edition
-benchmarked against same-year same-size jams:
-
-| test | dead (97) | surviving (100) | difference | p |
+| 検定 | 止まった (97) | 続いている (100) | 差 | p |
 |---|---|---|---|---|
-| change in `cohort_ratio`, first half → second half | −0.022 | +0.060 | −0.081 | **0.057** |
-| `cohort_ratio` at the final observed edition | 0.83 | 1.20 | −0.368 | **0.0013** |
+| `cohort_ratio` の変化（前半→後半） | −0.022 | +0.060 | −0.081 | **0.057** |
+| 最終回の `cohort_ratio` | 0.83 | 1.20 | −0.368 | **0.0013** |
 
-**The trajectory does not clear the bar.** Dying jams decline slightly and
-surviving ones rise slightly, but at p=0.057 on 197 series this does not
-establish the decay the hypothesis predicts. Note the direction is the
-predicted one and the p-value moved from 0.227 to 0.057 when the sample grew
-from 159 series to 197 — a small real decline is more plausible than the
-first pass suggested, and is not something this data can confirm or dismiss.
+**軌跡は基準を超えない。** ただし符号は予測通りで、標本が159→197シリーズに増えたとき p は 0.227 から 0.057 へ動いた。小さな実在の衰退は最初の試算が示唆したより有り得るし、このデータでは確定も棄却もできない。
 
-**The level is.** Jams that die sit ~25% below comparable jams in how much
-their participants rate each other, and they were already there. Not a size
-artifact — the gap holds inside single size buckets:
+**水準の差はある。** 規模のアーティファクトではない — 単一サイズ帯の内部でも保たれる。
 
-| size bucket | dead | surviving |
+| サイズ帯 | 止まった | 続いている |
 |---|---|---|
-| 5–40 entries | 0.92 (n=53) | 1.17 (n=42) |
-| 41–120 entries | 1.02 (n=10) | 1.31 (n=29) |
+| 5–40件 | 0.92 (n=53) | 1.17 (n=42) |
+| 41–120件 | 1.02 (n=10) | 1.31 (n=29) |
 
-So mutual play looks like a fairly stable property of a jam's community, and
-jams whose community lacks it are the ones that stop. That is a real finding,
-and it is not the hypothesis as stated. "It died because it stopped being
-played" is not supported; "it stopped because it was never much played,
-relative to its peers" is.
+### 個人レベルのメカニズムは成立する
 
-Power caveat: n=97 dead series. p=0.057 on the trend means a small decline
-cannot be ruled out, not that none exists.
+作者固定効果は、コミットメント・社交性・技量・可処分時間といった時間不変な性質をすべて差分で消す。注目度は「そのジャムの評価分布における順位」で測る。
 
-### The individual-level mechanism does hold
+全パネル: 168,286作者×回、96,303人、うち31,928人が複数回登場して固定効果に寄与。
 
-65,073 author-edition rows. Return rate to the next edition, by ratings
-received, holding constant how much the author rated others (`coolness` —
-which drives ratings received through itch's karma-weighted queue, and is the
-confound that would otherwise explain everything):
-
-| | ratingQ1 | Q2 | Q3 | Q4 | Q5 | spread |
-|---|---|---|---|---|---|---|
-| coolQ1 | 11.5% | 13.0% | 17.7% | 18.1% | 20.4% | +8.9pt |
-| coolQ2 | 14.0% | 15.1% | 18.5% | 21.0% | 22.1% | +8.1pt |
-| coolQ3 | 17.3% | 19.2% | 21.9% | 22.5% | 26.8% | +9.5pt |
-| coolQ4 | 21.0% | 20.0% | 23.7% | 24.2% | 29.9% | +9.9pt |
-
-Being played is worth about +9pt on returning, in every engagement stratum,
-and it survives controlling for the jam's own score. But **playing others is
-worth more** (+12.5pt as a main effect). The mechanism that keeps people
-coming back is reciprocal, and the receiving half is the smaller half.
-
-
-
-### …but most of it is sorting, not response
-
-The stratification above holds `coolness` fixed in bands. Author fixed
-effects do better: every time-invariant thing about a person — commitment,
-sociability, skill, free time — is differenced out, because each author is
-compared only against themselves. Attention is measured as the entry's
-percentile in its own jam's rating distribution, so the estimate is the
-effect of going from the least- to the most-rated entry in a jam.
-
-Full panel: 168,286 author-edition rows, 96,303 authors, 31,928 of them
-appearing more than once and so contributing to the fixed effect.
-
-| estimate | effect | 95% CI (author-clustered bootstrap) |
+| 推定 | 効果 | 95%CI（著者クラスタ・ブートストラップ） |
 |---|---|---|
-| pooled, between + within authors | **+12.9%** | — |
-| within author (31,928 repeat authors, 103,911 rows) | **+5.2%** | **+3.8% to +6.4%** |
-| …with the jam's own score controlled (n=87,145) | **+4.4%** | — |
+| プール（人と人の差を含む） | **+12.9%** | — |
+| 作者固定効果（31,928人、103,911行） | **+5.2%** | **+3.8% 〜 +6.4%** |
+| 同・ジャムのスコアを統制（n=87,145） | **+4.4%** | — |
 
-**The mechanism is real.** Holding the person fixed, going from the least- to
-the most-rated entry in a jam raises the chance of entering the next edition
-by about 5 points, and 4 points once the jam's own score is controlled. The
-interval is comfortably clear of zero.
+プールした関連の約6割が本人内の反応で、残り4割が sorting。素朴な数字は真値をおよそ2倍に見せるが、真値はゼロではない。
 
-About 60% of the pooled association is this within-person response; the other
-40% is sorting — people who get attention are also disproportionately people
-who come back anyway. So the naive number roughly doubles the truth, but the
-truth is not zero.
+方法上の注意: 注目度をスコアで残差化してから1変数で再推定すると、`var(x)` だけが縮んで `cov(x,y)` が比例して縮まないため傾きが機械的に膨らむ。`within_author.py` は2変数を同時に当てる。
 
-(An earlier version of this table, computed on a panel dominated by three
-large series, reported +2.1% with an interval spanning zero. That was a
-sample artifact; the full panel is nearly four times larger and the estimate
-is stable and significant.)
+### 成長はどの指標でも予測できない
 
-A caution on the method: residualising attention on score and refitting a
-one-variable model inflates the slope mechanically, because it shrinks
-var(x) without shrinking cov(x, y) proportionally. `within_author.py` fits
-both regressors jointly instead. The two-regressor and one-regressor numbers
-above sit on the same subsample so they are comparable.
+203シリーズ、成長は「その年に終了した全ジャムの投稿数中央値」で正規化してプラットフォームの拡大を差し引いた対数比。
 
-### Why there is no regression discontinuity here
+| 変数 | ρ | p |
+|---|---|---|
+| n_editions | +0.129 | 0.069 |
+| median_submissions | +0.103 | 0.144 |
+| retention | +0.101 | 0.168 |
+| **cohort_ratio** | **−0.029** | **0.676** |
+| その他9変数 | \|ρ\| < 0.08 | > 0.30 |
 
-The plan was to exploit itch's minimum-ratings-to-be-ranked threshold. **That
-threshold is not in force in the data.** Of the 395 jams with a clean
-ranked/unranked split by rating count, 391 have their highest *unranked*
-entry at exactly 0 ratings, and ranked entries start at 1. The only
-discontinuity is between no ratings and any ratings, and getting zero ratings
-is not close to random assignment. No RDD is available; author fixed effects
-are the strongest identification this data supports.
+**13変数すべてで有意なものはゼロ。** 仕様を変えると符号すら反転する（最小4/6/8エディションで −0.081 / +0.055 / +0.061）。検出力80%で検出可能な \|ρ\| は 0.20〜0.36。
 
-## Status
+**相互評価の水準は「続くか止まるか」を分けるが、「大きくなるか」は全く予測しない。生存と成長は別の現象。**
 
-Done: jam-level collection (15,424 jams), series/death classification,
-scale-aware rating metrics, the platform baseline (689 jams stratified by
-year × size), and the participant panel.
+### RDD が組めなかった理由
 
-Collection is complete: 2,676 editions with metrics across 15,425 jams,
-224,658 submissions, a 168,286-row author panel, 94 MB of cached responses.
-All numbers above are from the full data.
+当初の計画は itch の「ランク付与に必要な最低評価数」閾値を利用することだった。**その閾値はデータ上機能していない。** ランク/未ランクが評価数できれいに分かれる395ジャムのうち、391ジャムで**未ランクの最高評価数がちょうど0**、ランク付きは1評価から始まる。不連続点は「評価ゼロ」と「評価あり」の間にしかなく、評価ゼロになることは無作為割付とは程遠い。
 
-The regression discontinuity is off the table -- the threshold it needed does
-not exist in the data (see above). Author fixed effects are the strongest
-design available here, and they cut the individual-level effect to roughly
-40% of its naive size while leaving it clearly non-zero.
+---
 
-Known weaknesses, in order of how much they should worry you:
+## 状態
 
-1. **Power.** 97 dead series with enough history. The trend result at p=0.057
-   is "no detectable decline", not "no decline" -- and it is close enough to
-   the line that more data could move it.
-2. **Death is inferred**, from silence exceeding 2× a series' own median gap.
-   No sensitivity analysis over `k` has been run.
-3. **The sample frame leaks.** Paginated crawling of a reordering listing
-   yielded 15,424 unique jams from 21,000 card slots, and it demonstrably
-   missed at least one known jam (Ebitengine 2025, added by hand).
-4. **`coolness` is a proxy**, documented by itch as rising when you rate
-   others, not as an exact count. `given`, `closure` and `cohort_ratio` all
-   inherit that.
+収集は完了。15,425ジャム、2,676エディションの指標、224,658投稿、168,286行の作者パネル、キャッシュ94MB。上記の数値はすべて全データによる。
+
+既知の弱点、心配すべき順:
+
+1. **検出力。** 十分な履歴を持つ死んだシリーズは97件。p=0.057 の軌跡の結果は「検出可能な衰退がない」であって「衰退がない」ではない。
+2. **死は推定値。** 中央開催間隔の2倍を超える沈黙、という単一閾値による。`k` の感度分析は未実施。
+3. **標本枠が漏れる。** 21,000スロットからユニーク15,425。既知のジャムを1件実際に取りこぼした。
+4. **`coolness` は代理変数。** itch は「他人を評価すると上がるカルマ」と説明しており、評価本数そのものではない。`given`、`closure`、`cohort_ratio` はすべてこれを継承する。
+5. **因果ではない。** すべて統制付きの相関。RDD は利用不可、作者固定効果も本人内の年ごとの変動が「その年の作品の出来」と混ざる。
+6. **ケーススタディは事後的な選択。** 7つのシリーズは規模と回数の幅を出すために選んだもので、代表標本ではない。反例2つは「法則ではない」ことの証明にはなるが、頻度の証拠にはならない。
