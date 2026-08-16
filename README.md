@@ -98,6 +98,9 @@ python3 -m jamdata.network cases     # 事例検証: 代表会場の正確コサ
 
 python3 -m jamdata.predict auc       # 死の予測可能性: 前半特徴のみ・OOF AUC・特徴集合比較・アブレーション
 python3 -m jamdata.predict cases     # 事例検証: OOF予測の意外な事例(高リスク生存・低リスク死亡)
+
+python3 -m jamdata.hosts portfolio   # 主催者軸(標準ライブラリのみ): 共死の層化置換検定・死のタイミング・撤退vs剪定
+python3 -m jamdata.hosts cases       # 事例検証: 名前つき主催者ポートフォリオの分解
 ```
 
 ## 既知の弱点
