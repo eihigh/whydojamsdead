@@ -113,6 +113,9 @@ python3 -m jamdata.adoption cases    # 事例検証: 会場別の初回転換率
 
 python3 -m jamdata.strategies space  # 生存戦略の類型: フロー8特徴の GMM/HDBSCAN と持続性プロファイル
 python3 -m jamdata.strategies cases  # 事例検証: 代表会場の戦略割り当てとフロー行
+
+python3 -m jamdata.alumni account    # 玄関口の会計: デビューコホートの2年標準化キャリア価値と行き先
+python3 -m jamdata.alumni cases      # 事例検証: 名前つき会場の卒業生の運命と受益者リフト
 ```
 
 ## 到達点(暫定・すべてモデルベース、上のコマンドで再現可能)
