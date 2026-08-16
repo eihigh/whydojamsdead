@@ -91,6 +91,10 @@ python3 -m jamdata.dynamics cases    # 事例検証: 個別シリーズのハザ
 
 python3 -m jamdata.trajectory shapes # 生涯曲線の形状: 関数的PCA + GMM/HDBSCAN、形状が死を予測するかのロジット
 python3 -m jamdata.trajectory cases  # 事例検証: 代表シリーズの形状クラスタ・PCスコア・曲線
+
+python3 -m jamdata.network embed     # 共有観客の幾何: シリーズ×作者のSVD埋め込み・コミュニティ・孤立度ロジット
+python3 -m jamdata.network migrate   # 行動的検証: 死んだシリーズの作者は埋め込み近傍へ移住するか(リフト)
+python3 -m jamdata.network cases     # 事例検証: 代表会場の正確コサイン近傍と共有作者数
 ```
 
 ## 既知の弱点
