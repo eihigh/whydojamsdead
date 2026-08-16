@@ -99,7 +99,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;bac
 
 <section>
   <h2>主張の一覧</h2>
-  <p class="read">本稿の主張は8つ。いずれも観察データの統制付き相関であり、因果に最も近い主張（#4）も作者固定効果による上界として読む。検定はすべて順列検定（5,000〜20,000回）。</p>
+  <p class="read">本稿の主張は9つ。いずれも観察データの統制付き相関であり、因果に最も近い主張（#4）も作者固定効果による上界として読む。検定はすべて順列検定（5,000〜20,000回）。</p>
   <div style="overflow-x:auto"><table class="claims">
     <thead><tr><th>#</th><th>主張</th><th>根拠</th><th>頑健性</th></tr></thead>
     <tbody>
@@ -111,6 +111,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;bac
       <tr><td>6</td><td>シリーズ内で定着に効くのは評価の水準ではなく配分</td><td>シリーズ内FE: cohort_ratio +0.001 (p=0.85)、gini −0.172 (p=0.002)</td><td>規模統制後も gini −0.109 (p=0.0005)</td></tr>
       <tr><td>7</td><td>成長はどの指標からも予測できず、流入は到達範囲で決まる</td><td>成長: 13変数すべて有意なし。流入: ホスト到達範囲 ρ +0.317 (p=0.0002)</td><td>検出力80%で |ρ|≥0.20 は棄却可能</td></tr>
       <tr><td>8</td><td>「定住者」は浅く、深い関与はむしろ渡り鳥に宿る。シリーズの囲い込みは生存を守らない</td><td>複数回投稿者の25.3%が単一シリーズ専属だが、4回以上の深い関与は12.9%（渡り鳥は33.0%）。専属率と停止は無相関（ρ +0.03, p=0.77）</td><td>下界（標本内のみ観測）</td></tr>
+      <tr><td>9</td><td>評価の供給は少数の働き手に集中し、「遊ぶ」は会場を移っても保たれる個人特性である</td><td>上位10%の作者が全評価の58.8%を供給。評価量順位の再現性は連続参加で ρ +0.42、別シリーズへ移っても +0.38</td><td>coolness 代理変数の限界を継承</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -204,13 +205,39 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;bac
   </figure>
   <p class="read"><strong>遊んだ量 +16.7pt（CI +14.9〜+18.1）。遊ばれた量 −1.4pt（CI −2.6〜+0.1）。</strong>受け手側の効果は ― 線形も、上位五分位の「報酬」も ― 与え手を固定するとゼロに落ちる。同一人物が自分の普段より多く他人を遊んだ年は劇的に戻りやすく、それを固定すれば、遊ばれた量は何も足さない。仮説の矢印は完全に逆向きだった。<strong>「遊ばれないから去る」のではない。「遊ばなくなった人が去る」のだ。</strong></p>
   <p class="read">床の正体もこれで確定する。無評価で終わった1,206作品のうち<strong>84.8%は、作者自身が誰の作品も評価していない</strong>。逆に1本でも評価した参加者が無評価で終わる確率はどの規模帯でも0.6%以下だ。「見捨てられた底辺」の実体は、配分の犠牲者ではなく<strong>相互評価のループに最初から入らなかった29.2%</strong>である ― キューは冷酷なほど設計どおりに動いている。</p>
-  <p class="read">定住の予兆としても与え手側が勝つ。初回のジャムで多く評価した新規はそのシリーズに戻りやすく（五分位で 39.0% → 47.2%、+8.2pt）、多く評価された新規の勾配はその3分の1もない（42.1% → 44.6%）。因果の留保は §9 で述べる ― 「遊ぶこと」はその年の意欲の現れでもあり、これは上界だ。それでも、<strong>操作可能な変数がどちら側にあるか</strong>という問いへの答えは動かない。</p>
+  <p class="read">定住の予兆としても与え手側が勝つ。初回のジャムで多く評価した新規はそのシリーズに戻りやすく（五分位で 39.0% → 47.2%、+8.2pt）、多く評価された新規の勾配はその3分の1もない（42.1% → 44.6%）。因果の留保は §10 で述べる ― 「遊ぶこと」はその年の意欲の現れでもあり、これは上界だ。それでも、<strong>操作可能な変数がどちら側にあるか</strong>という問いへの答えは動かない。</p>
 </section>
 
 <section>
-  <span class="verdict v-maybe">§6 文化の正体</span>
+  <span class="verdict v-ok">§6 人の解剖</span>
+  <h2>誰が遊び、誰が残るのか ― 3つの型と、1割の働き手</h2>
+  <p class="read">ここまでの統計は全体を均してきた。個人単位で切り直すと、プールは性質の異なる3つの型に分かれる。<strong>一発屋</strong>（1回だけ出て消える、全作者の66%）、<strong>定住者</strong>（複数回出るが単一シリーズ専属、9%）、<strong>渡り鳥</strong>（複数シリーズを渡る、25%）だ。</p>
+  <div style="overflow-x:auto"><table>
+    <thead><tr><th>型</th><th>人数</th><th>無評価で出す率</th><th>主戦場の規模</th><th>主戦場の間隔</th><th>活動期間</th></tr></thead>
+    <tbody>
+      <tr><td>一発屋</td><td>82,411 (66%)</td><td><strong>39.9%</strong></td><td>420件</td><td>年1回</td><td>―</td></tr>
+      <tr><td>定住者</td><td>11,087 (9%)</td><td>29.9%</td><td><strong>859件</strong></td><td>年1回</td><td>365日</td></tr>
+      <tr><td>渡り鳥</td><td>31,122 (25%)</td><td>30.0%</td><td>420件</td><td><strong>214日</strong></td><td>461日</td></tr>
+      <tr><td>定住者（4回以上）</td><td>1,429</td><td>24.2%</td><td>192件</td><td>年1回</td><td><strong>1,110日</strong></td></tr>
+      <tr><td>渡り鳥（4回以上）</td><td>10,360</td><td>26.3%</td><td>274件</td><td>197日</td><td>971日</td></tr>
+    </tbody>
+  </table></div>
+  <p class="read">型ごとの読み。<strong>一発屋の4割は、最初から一度も他人の作品を評価していない</strong> ― 去った人の多くは「拒まれた人」ではなく「ループに入らないまま通り過ぎた人」だ。<strong>定住者の主戦場は大規模・年1回のジャム</strong>（中央値859件）― その実像の多くは GMTK 型の「年に一度の祭りにだけ出る人」で、深い関与ではない。本当の「地元民」― 同じシリーズに4回以上出る人 ― は<strong>全体のわずか1.1%（1,429人）</strong>で、彼らは中規模・年1回のコミュニティに住み、評価量も全型で最も多く（順位0.57）、3年以上活動する。そして<strong>渡り鳥は高頻度ジャムの回遊路に住み、深い関与の主たる担い手</strong>でもある。</p>
+  <p class="read">評価の供給はさらに偏っている。<strong>全評価の58.8%を、上位10%の作者が担っている</strong>。この「働き手」たちはキューからの見返りも大きく（受け取り順位の中央値0.70 vs 下位四半分の0.36）、深い関与に進む率も高い（29.5% vs 20.3%）。ジャムの相互評価という公共財は、薄く広い互恵ではなく、<strong>少数の高関与者による厚い供給</strong>で維持されている。</p>
+  <p class="read">そして「遊ぶ」は<strong>持ち運ばれる個人特性</strong>だ。同一人物の評価量順位は次の参加でも保たれ（ρ +0.42）、<strong>別のシリーズに移っても保たれる</strong>（ρ +0.38）。会場が変わっても、よく遊ぶ人はよく遊ぶ。§7 で「相互評価の水準はシリーズの固定的な特性」と述べるが、その理由はおそらく制度ではなく在庫だ ― <strong>シリーズの水準とは、そのシリーズが確保している高関与者の人数</strong>であり、人が定着するから水準が安定する。</p>
+  <figure>
+    <div class="legend" id="l-comp"></div>
+    <div id="c-comp"></div>
+    <figcaption>ケースジャム7例の参加者構成。同じ「継続中」でも人口構成はまるで違う ― 祭り型（GMTK: 一発屋52.5%）、回遊路の停留所型（ScoreSpace: 渡り鳥65.2%・定住者1.3%）、地元型（Godot Wild: 定住者12.4%）、孤島型（Ebitengine: 外部からの一発屋61.8%だが、入った人の評価参加は7例中最も濃い ― 無評価11.4%は最低、高関与者29.1%は最高）。</figcaption>
+  </figure>
+  <details><summary>数値を表で見る（高関与者率・無評価率つき）</summary><div id="t-comp"></div></details>
+  <p class="read">主催者自身はどうか。コントリビュータ情報が取れる範囲（全投稿の18%）で見ると、<strong>少なくとも26.6%のシリーズで主催者が自分のジャムに投稿し、51.7%で主催者自身が他のジャムの参加者</strong>でもある。ただし「主催者がジャマーであること」は生存を統計的には予測しなかった（自ジャム投稿 −9.6pt、p=0.27）― 方向は示唆的だが、この被覆率では結論できない。</p>
+</section>
+
+<section>
+  <span class="verdict v-maybe">§7 文化の正体</span>
   <h2>水準は「特性」、効くのは「配分」</h2>
-  <p class="read">相互評価の文化はそれでも実在の現象で、明確な特徴を2つ持つ。第一に、それは<strong>軌跡ではなく特性</strong>だ。停止したシリーズの最終回は同年・同規模比 0.83、継続中は 1.20（p=0.0013）と水準差は明確なのに、死ぬ前に落ちていく軌跡は検出できない（p=0.057）。ジャムは衰退して死ぬのではなく、最初から低いまま閉じる。</p>
+  <p class="read">相互評価の文化はそれでも実在の現象で、明確な特徴を2つ持つ。第一に、それは<strong>軌跡ではなく特性</strong>だ。停止したシリーズの最終回は同年・同規模比 0.83、継続中は 1.20（p=0.0013）と水準差は明確なのに、死ぬ前に落ちていく軌跡は検出できない（p=0.057）。ジャムは衰退して死ぬのではなく、最初から低いまま閉じる。§6 の「遊ぶは持ち運ばれる特性」（ρ +0.38）を踏まえれば自然な帰結だ ― 水準は制度ではなく<strong>人の在庫</strong>であり、在庫は急には入れ替わらない。</p>
   <figure>
     <div class="legend" id="l-dead"></div>
     <div id="c-dead"></div>
@@ -231,7 +258,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;bac
 </section>
 
 <section>
-  <span class="verdict v-no">§7 成長と規模</span>
+  <span class="verdict v-no">§8 成長と規模</span>
   <h2>生存と成長は別の現象である</h2>
   <p class="read">ここまでの構造は「閉じるか続くか」を説明するが、「大きくなるか」は説明しない。プラットフォーム全体の成長を差し引いた相対成長を13変数（相互評価水準・閉鎖率・注目集中・未評価率・開催間隔・投票期間・主催者数・定着率ほか）に当てると、<strong>有意なものはゼロ</strong>。相互評価の水準に至っては ρ = −0.03（p=0.68）で、仕様を変えると符号すら反転する。</p>
   <figure>
@@ -253,7 +280,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;bac
 </section>
 
 <section>
-  <span class="verdict v-maybe">§8 流入</span>
+  <span class="verdict v-maybe">§9 流入</span>
   <h2>流入は到達範囲で決まる ― そして継続には2つのルートがある</h2>
   <p class="read">定着率に天井（49%）がある以上、規模の残りの自由度は流入 N にある。145シリーズで測れる変数を検定すると、最強の予測子は<strong>ホストの到達範囲</strong> ― そのホストが他に回しているジャムの参加者総数 ― だった（ρ +0.317、p=0.0002）。外部観客の多さ（ρ +0.226）も効く。エンジンやジャンルの<strong>ニッチ縛りは流入を減らさない</strong>（ρ −0.078、p=0.36）。そして<strong>継続率と流入は負の相関</strong>（ρ −0.212）― 常連が固まった閉じた会場ほど、新規は入りにくい。</p>
   <figure>
@@ -296,7 +323,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;bac
 </section>
 
 <section>
-  <span class="verdict v-no">§9 限界</span>
+  <span class="verdict v-no">§10 限界</span>
   <h2>この研究が言えないこと</h2>
   <p class="read"><strong>因果ではない。</strong>すべて統制付きの相関だ。作者固定効果は時間不変の性質を消すが、同一人物の年ごとの変動は消せない。とりわけ主結果の「遊んだ量 +16.7pt」は、<strong>その年の意欲・可処分時間の現れ</strong>としての評価行動を含む ― 「評価させれば戻る」ではなく「戻る人は評価もしている」までが観察の限界で、推定は上界として読むべきだ。それでも本稿の消極的な主張 ― 受け手側（遊ばれた量）は与え手を固定すると何も足さない ― は、この留保の影響を受けない。当初計画した回帰不連続は、itch の「ランク付与の最低評価数」閾値がデータ上機能していない（未ランクの395ジャム中391で最高評価数が0）ため実装不能だった。</p>
   <p class="read"><strong>「遊ばれた」は「評価された」の、「遊んだ」は coolness の代理。</strong>DL数・閲覧数は非公開で、評価数が最良の公開シグナルだ。「評価した量」は itch の coolness（他人を評価すると上がるカルマ）から読んでおり、評価本数そのものではない。coolness の算出式は非公開なので、§5 の結合の強さ（ρ 0.66）には測定機構そのものによる相関が混ざりうる ― ただし規模による単調な変化と、スコア固定後も残る結合は、機構的な自己相関だけでは説明しにくい。</p>
@@ -306,12 +333,13 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;bac
 </section>
 
 <section>
-  <span class="verdict v-ok">§10 提言</span>
+  <span class="verdict v-ok">§11 提言</span>
   <h2>主催者へ</h2>
   <p class="read"><strong>1. 見るべき数字は定着率。</strong>参加者数でも1作あたり評価数でもなく、「前回の参加者のうち何%が戻ったか」があなたの会場の規模（n* = N/(1−R)）と寿命の両方を決める。中央値は13%、観測された最高は49% ― 20%を超えていれば上位、30%超なら最上位だ。逆に、参加者数の落ち込みはまず恒等式で分解してほしい。減ったのは新規か、継続か、それとも初回のスパイクの剥落か ― 対処が全く違う。</p>
   <p class="read"><strong>2. 施策の主語を「評価される側」から「評価する側」に移す。</strong>「全作品に評価を行き渡らせる」は健康なコミュニティのマーカーだが、それ自体は定着の装置ではない ― 底辺の評価を2件から5件にしても、底辺に沈んだ人の離脱率は変わらない。データが指す装置は逆側だ。<strong>同一人物が戻るかどうかを最も強く分けるのは、その回に他人の作品をどれだけ遊んだか</strong>（+16.7pt。遊ばれた量は与え手を固定するとゼロ）。だから設計目標は「全員が評価される」ではなく<strong>「全員が評価する側に回る」</strong> ― 提出直後に評価キューへ流す導線、最初の3本を遊ばせるオンボーディング、レビュー企画・実況への巻き込み。coolness キューは実際に機能している（遊んだ人は遊ばれる、ρ 最大0.66）ので、「まず遊ぼう」への誘導は受け手の不遇問題も同時に解く ― 無評価で終わる作品の85%は、評価しなかった29%の作者から出ている。</p>
   <p class="read"><strong>3. 流入は到達範囲の関数。</strong>テーマやニッチ縛りは流入を減らさない ― 遠慮なく尖らせていい。効くのは既存の観客（他ジャム・配信・コミュニティ）であり、開催間隔は総到達と1回規模のトレードオフにすぎない。閉じた常連コミュニティは定着の資産だが流入の負債でもある（ρ −0.212）― 新規が入る導線は意識的に開ける必要がある。</p>
   <p class="read"><strong>4. スケールは床を壊しに来る。</strong>規模が伸びると未評価作品はむしろ増える（12% → 32%）。急拡大の回は評価キューの設計（新規作品への割当、最低保証）を先に用意する。守れた例（GameDev.js: 12倍化で p10=12 維持）はある。</p>
+  <p class="read"><strong>5. あなたのジャムの評価の約6割は、参加者の1割が担っている。</strong>その働き手が誰かはデータで特定でき（評価量の上位陣）、「遊ぶ」は会場を移っても保たれる特性だから、彼らを失うことはそのまま水準の喪失になる。名前を覚え、役割を渡し（審査・ハイライト選定・実況）、次回の予定を最初に伝える相手にする ― 定住者向けの施策は、全員向けではなくこの1割向けに設計するのが効率的だ。</p>
   <h2 style="font-size:20px">参加者へ</h2>
   <p class="read"><strong>評価が付かないのは、あなたの作品の質の証拠ではない ― そしてこれはほぼ自力で解決できる。</strong>無評価で終わる作品の85%は、作者自身が誰の作品も評価しなかったケースで、1本でも評価した参加者が無評価で終わる確率は0.6%以下だ。itch のキューは「遊んだ人が遊ばれる」ように動いている（大規模ジャムほど強く）。提出したら、まず他人の作品を遊ぶこと ― それはお愛想ではなく、この生態系で自作に観客を呼ぶ正規の手段だ。そして遊ぶことは、あなた自身がジャムを続けるかどうかの最強の予測子でもある（初回に多く遊んだ新規はそのシリーズに戻る率が+8pt高い）。戻る人は全体の15%しかおらず、<strong>戻ること自体がコミュニティへの最大の貢献</strong>になる。会場を生かすのは腕前ではなく、遊ぶことと再訪だった。</p>
   <h2 style="font-size:20px">プラットフォームとコミュニティへ</h2>
@@ -1059,6 +1087,45 @@ function legend(host,items){
   });
   const n=el("text",{x:W-16,y:H-4,class:"ax","text-anchor":"end"});
   n.textContent="同一人物内・両変数を同時に投入・95%CIは著者クラスタ";s.appendChild(n);
+})();
+
+/* ---- 22. persona composition of case jams ---- */
+(function(){
+  const host=document.getElementById("c-comp");
+  const data=[
+    {name:"GMTK",n:37746,one:52.5,st:11.8,mg:35.7,heavy:25.8,zero:25.7},
+    {name:"Brackeys",n:13558,one:43.0,st:4.2,mg:52.9,heavy:27.5,zero:20.3},
+    {name:"Godot Wild",n:5257,one:39.0,st:12.4,mg:48.7,heavy:27.1,zero:19.2},
+    {name:"Mini Jam",n:11172,one:37.9,st:7.1,mg:55.0,heavy:25.1,zero:26.4},
+    {name:"ScoreSpace",n:1983,one:33.5,st:1.3,mg:65.2,heavy:25.4,zero:28.1},
+    {name:"Themed Horror",n:578,one:36.5,st:2.2,mg:61.2,heavy:27.5,zero:44.6},
+    {name:"Ebitengine",n:55,one:61.8,st:14.5,mg:23.6,heavy:29.1,zero:11.4}];
+  const cOne=css("--muted"),cSt=css("--s3"),cMg=css("--s1");
+  legend(document.getElementById("l-comp"),
+    [{c:cOne,t:"一発屋（1回だけ）"},{c:cSt,t:"定住者（単一シリーズ）"},{c:cMg,t:"渡り鳥（複数シリーズ）"}]);
+  const W=880,H=40+data.length*44,ml=130,mr=70,mt=26,s=svg(host,W,H);
+  const X=v=>ml+v/100*(W-ml-mr);
+  [0,25,50,75,100].forEach(v=>{
+    s.appendChild(el("line",{x1:X(v),x2:X(v),y1:mt-8,y2:H-12,stroke:v===0?css("--axis"):css("--grid"),"stroke-width":v===0?1.5:1}));
+    const t=el("text",{x:X(v),y:mt-14,class:"ax","text-anchor":"middle"});t.textContent=v+"%";s.appendChild(t);
+  });
+  data.forEach((d,i)=>{
+    const y=mt+i*44;
+    let x=0;
+    [[d.one,cOne,"一発屋"],[d.st,cSt,"定住者"],[d.mg,cMg,"渡り鳥"]].forEach(([v,c,nm])=>{
+      const r=el("rect",{x:X(x),y,width:Math.max(1,X(x+v)-X(x)),height:20,fill:c});
+      hover(r,`${d.name} · ${nm} ${v.toFixed(1)}% (作者${d.n.toLocaleString()}人)`);s.appendChild(r);
+      if(v>=8){
+        const t=el("text",{x:X(x+v/2),y:y+14,class:"ax","text-anchor":"middle",fill:css("--surface")});
+        t.textContent=v.toFixed(0);s.appendChild(t);
+      }
+      x+=v;
+    });
+    const lb=el("text",{x:ml-12,y:y+14,class:"dlab","text-anchor":"end"});lb.textContent=d.name;s.appendChild(lb);
+  });
+  table(document.getElementById("t-comp"),
+    ["ジャム","作者数","一発屋","定住者","渡り鳥","高関与者(上位1/4)","無評価で提出"],
+    data.map(d=>[d.name,d.n.toLocaleString(),d.one.toFixed(1)+"%",d.st.toFixed(1)+"%",d.mg.toFixed(1)+"%",d.heavy.toFixed(1)+"%",d.zero.toFixed(1)+"%"]));
 })();
 
 /* ---- 15. cadence trade-off ---- */

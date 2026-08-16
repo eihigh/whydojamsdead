@@ -27,6 +27,12 @@ module interrogates the joints between those facts:
   settlers   -- the repeat authors who never leave one series: how many,
                 how deep, whether series-level exclusivity predicts
                 survival, and which first-jam behavior predicts settling
+  personas   -- author typology (one-shot / settler / migrant, heavy
+                raters): habitat, zero-rating share, activity span,
+                rating-supply concentration, and whether giving is a
+                portable personal trait
+  composition -- persona make-up of the case-study jams, plus the
+                host-as-jammer check (does a host who jams survive?)
 
     python3 -m jamdata.deep shape
     python3 -m jamdata.deep link
@@ -36,6 +42,8 @@ module interrogates the joints between those facts:
     python3 -m jamdata.deep robust
     python3 -m jamdata.deep coolness
     python3 -m jamdata.deep settlers
+    python3 -m jamdata.deep personas
+    python3 -m jamdata.deep composition
 
 All frames exclude jams without participant voting (`has_voting`), where
 rating_count is structurally zero. Coverage caveats: `diaspora` and
@@ -758,11 +766,213 @@ def cmd_settlers(args):
           " -- not a survival factor")
 
 
+# ------------------------------------------------------------- personas
+
+def load_author_entries(args):
+    """author_id -> time-sorted [(jam_id, series_id, t, coolness, rating_count)],
+    plus within-jam percentile helpers over the same entry set."""
+    slug_to_id = {}
+    with open(args.jam_pages, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            if r["jam_id"]:
+                slug_to_id[r["slug"]] = r["jam_id"]
+    jam_series, jam_time = {}, {}
+    with open(args.editions, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            jid = slug_to_id.get(r["slug"])
+            t = parse_ts(r["ended_at"])
+            if jid and t:
+                jam_series[jid] = r["series_id"]
+                jam_time[jid] = t
+    by_author = defaultdict(list)
+    by_jam_co, by_jam_rc = defaultdict(list), defaultdict(list)
+    with open(args.entries, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            jid = r["jam_id"]
+            if jid not in jam_series or not r["author_id"]:
+                continue
+            co, rc = _f(r["coolness"]), _f(r["rating_count"])
+            by_author[r["author_id"]].append((jid, jam_series[jid], jam_time[jid], co, rc))
+            if co is not None:
+                by_jam_co[jid].append(co)
+            if rc is not None:
+                by_jam_rc[jid].append(rc)
+    for v in by_author.values():
+        v.sort(key=lambda e: e[2])
+    srt_co = {j: sorted(v) for j, v in by_jam_co.items()}
+    srt_rc = {j: sorted(v) for j, v in by_jam_rc.items()}
+    return by_author, srt_co, srt_rc, jam_series
+
+
+def cmd_personas(args):
+    by_author, srt_co, srt_rc, _ = load_author_entries(args)
+    em = {}
+    with open(args.metrics, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            em[r["jam_id"]] = r
+    with open(args.growth, encoding="utf-8") as fh:
+        gaps = {r["series_id"]: _f(r["median_gap_days"]) for r in csv.DictReader(fh)}
+
+    groups = defaultdict(list)
+    for aid, es in by_author.items():
+        if len(es) < 2:
+            groups["one-shot"].append(aid)
+        elif len({e[1] for e in es}) == 1:
+            groups["settler"].append(aid)
+            if len(es) >= 4:
+                groups["settler 4+"].append(aid)
+        else:
+            groups["migrant"].append(aid)
+            if len(es) >= 4:
+                groups["migrant 4+"].append(aid)
+
+    print("A. persona profiles (medians of per-author values):")
+    for label in ("one-shot", "settler", "migrant", "settler 4+", "migrant 4+"):
+        aids = groups[label]
+        give, size, gap, zero, span = [], [], [], [], []
+        for aid in aids:
+            es = by_author[aid]
+            gp = [_pct_of(srt_co, e[0], e[3], 8) for e in es if e[3] is not None]
+            gp = [x for x in gp if x is not None]
+            if gp:
+                give.append(statistics.mean(gp))
+            sz = [_f(em[e[0]]["n_entries"]) for e in es if e[0] in em]
+            sz = [x for x in sz if x]
+            if sz:
+                size.append(statistics.median(sz))
+            gs = [gaps.get(e[1]) for e in es]
+            gs = [x for x in gs if x]
+            if gs:
+                gap.append(statistics.median(gs))
+            zero.append(statistics.mean(1 if (e[3] or 0) == 0 else 0 for e in es))
+            if len(es) >= 2:
+                span.append((es[-1][2] - es[0][2]).days)
+        print(f"  {label:<11} n={len(aids):<7} giving pct {statistics.median(give):.2f}  "
+              f"jam size {statistics.median(size):.0f}  gap {statistics.median(gap):.0f}d  "
+              f"zero-rate {statistics.mean(zero):.1%}"
+              + (f"  span {statistics.median(span):.0f}d" if span else ""))
+
+    tot = defaultdict(float)
+    for aid, es in by_author.items():
+        for e in es:
+            if e[3]:
+                tot[aid] += e[3]
+    tots = sorted(tot.values(), reverse=True)
+    top10 = sum(tots[: len(by_author) // 10])
+    print(f"\nB. rating supply: top 10% of authors give {top10 / sum(tots):.1%} of all ratings")
+
+    pairs_g, pairs_gx, pairs_r = [], [], []
+    for aid, es in by_author.items():
+        seq = []
+        for e in es:
+            g = _pct_of(srt_co, e[0], e[3], 8) if e[3] is not None else None
+            r_ = _pct_of(srt_rc, e[0], e[4], 8) if e[4] is not None else None
+            seq.append((g, r_, e[1]))
+        for i in range(len(seq) - 1):
+            if seq[i][0] is not None and seq[i + 1][0] is not None:
+                pairs_g.append((seq[i][0], seq[i + 1][0]))
+                if seq[i][2] != seq[i + 1][2]:
+                    pairs_gx.append((seq[i][0], seq[i + 1][0]))
+            if seq[i][1] is not None and seq[i + 1][1] is not None:
+                pairs_r.append((seq[i][1], seq[i + 1][1]))
+    print("\nC. trait stability across consecutive appearances (spearman):")
+    print(f"  giving:  {spearman([p[0] for p in pairs_g], [p[1] for p in pairs_g]):+.3f} "
+          f"(across different series {spearman([p[0] for p in pairs_gx], [p[1] for p in pairs_gx]):+.3f})")
+    print(f"  receiving: {spearman([p[0] for p in pairs_r], [p[1] for p in pairs_r]):+.3f}")
+    print("  Giving travels with the person, not the venue: a series' rating")
+    print("  level is largely the people it manages to keep.")
+
+
+def cmd_composition(args):
+    by_author, srt_co, _, jam_series = load_author_entries(args)
+    with open(args.growth, encoding="utf-8") as fh:
+        growth = {r["series_id"]: r for r in csv.DictReader(fh)}
+    hosts = {}
+    with open(args.series_csv, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            hosts[r["series_id"]] = set(s for s in r["host_ids"].split("|") if s)
+
+    slug_series = defaultdict(set)
+    with open(args.entries, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            sid = jam_series.get(r["jam_id"])
+            if sid and r["contributor_ids"]:
+                for slug in r["contributor_ids"].split("|"):
+                    if slug:
+                        slug_series[slug].add(sid)
+
+    rows = []
+    for sid, g in growth.items():
+        hs = hosts.get(sid, set())
+        if not hs:
+            continue
+        own = any(sid in slug_series.get(h, ()) for h in hs)
+        other = any(len(slug_series.get(h, set()) - {sid}) > 0 for h in hs)
+        rows.append((own, other, 1 if g["status"] == "dead" else 0))
+    print(f"A. hosts (contributor-slug coverage is partial; all shares are lower bounds):")
+    print(f"   submits to own jam: {statistics.mean(r[0] for r in rows):.1%}   "
+          f"jams elsewhere: {statistics.mean(r[1] for r in rows):.1%}   (n={len(rows)})")
+    for idx, label in [(0, "host-submits-own"), (1, "host-jams-elsewhere")]:
+        a = [r[2] for r in rows if r[idx]]
+        b = [r[2] for r in rows if not r[idx]]
+        obs = statistics.mean(a) - statistics.mean(b)
+        pool = a + b
+        na = len(a)
+        rng = random.Random(61)
+        cnt = 0
+        for _ in range(args.n_perm):
+            rng.shuffle(pool)
+            if abs(statistics.mean(pool[:na]) - statistics.mean(pool[na:])) >= abs(obs):
+                cnt += 1
+        print(f"   {label}: stopped {statistics.mean(a):.1%} vs {statistics.mean(b):.1%}  "
+              f"diff {obs:+.3f} p={(cnt + 1) / (args.n_perm + 1):.4f}")
+
+    aclass = {}
+    for aid, es in by_author.items():
+        ss = {e[1] for e in es}
+        aclass[aid] = "one" if len(es) < 2 else ("settler" if len(ss) == 1 else "migrant")
+    auth_gp = {}
+    for aid, es in by_author.items():
+        gp = [_pct_of(srt_co, e[0], e[3], 8) for e in es if e[3] is not None]
+        gp = [x for x in gp if x is not None]
+        if gp:
+            auth_gp[aid] = statistics.mean(gp)
+    gvals = sorted(auth_gp.values())
+    gq3 = gvals[3 * len(gvals) // 4]
+
+    series_authors = defaultdict(set)
+    series_zero = defaultdict(lambda: [0, 0])
+    for aid, es in by_author.items():
+        for jid, sid, t, co, rc in es:
+            series_authors[sid].add(aid)
+            if co is not None:
+                series_zero[sid][0] += co == 0
+                series_zero[sid][1] += 1
+
+    cases = {"GMTK": "gmtk::gmtk game jam", "Brackeys": "aquaxv::brackeys game jam",
+             "Godot Wild": "godot-wild-jam::godot wild jam", "Mini Jam": "zahranworrell::mini jam",
+             "ScoreSpace": "scorespace::scorespace jam",
+             "Themed Horror": "beregon::themed horror game jam",
+             "Ebitengine": "hajimehoshi::ebitengine game jam"}
+    print("\nB. persona composition of the case jams:")
+    print(f"{'jam':<14}{'authors':>8}{'one-shot':>10}{'settler':>9}{'migrant':>9}{'heavy':>8}{'zero':>7}")
+    for name, sid in cases.items():
+        aus = series_authors[sid]
+        n = len(aus)
+        z = series_zero[sid]
+        print(f"{name:<14}{n:>8}"
+              f"{sum(1 for a in aus if aclass[a] == 'one') / n:>10.1%}"
+              f"{sum(1 for a in aus if aclass[a] == 'settler') / n:>9.1%}"
+              f"{sum(1 for a in aus if aclass[a] == 'migrant') / n:>9.1%}"
+              f"{sum(1 for a in aus if auth_gp.get(a, -1) >= gq3) / n:>8.1%}"
+              f"{z[0] / z[1]:>7.1%}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["shape", "link", "horserace", "diaspora", "origins", "robust",
-                                    "coolness", "settlers"])
+                                    "coolness", "settlers", "personas", "composition"])
     ap.add_argument("--panel", default="data/panel.csv")
     ap.add_argument("--metrics", default="data/edition_metrics.csv")
     ap.add_argument("--growth", default="data/growth.csv")
@@ -781,7 +991,8 @@ def main(argv=None):
     return {"shape": cmd_shape, "link": cmd_link, "horserace": cmd_horserace,
             "diaspora": cmd_diaspora, "origins": cmd_origins,
             "robust": cmd_robust, "coolness": cmd_coolness,
-            "settlers": cmd_settlers}[args.cmd](args)
+            "settlers": cmd_settlers, "personas": cmd_personas,
+            "composition": cmd_composition}[args.cmd](args)
 
 
 if __name__ == "__main__":
