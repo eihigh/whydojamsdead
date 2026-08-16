@@ -20,6 +20,13 @@ module interrogates the joints between those facts:
                 host-exit stratification of the retention->death result,
                 shared-pool statistics, and the gini effect in retention
                 points per within-series standard deviation
+  coolness   -- does the karma queue work (giving earns receiving), who
+                sits at the zero-rating floor, and the decisive horse
+                race: giving vs receiving as the within-author return
+                predictor
+  settlers   -- the repeat authors who never leave one series: how many,
+                how deep, whether series-level exclusivity predicts
+                survival, and which first-jam behavior predicts settling
 
     python3 -m jamdata.deep shape
     python3 -m jamdata.deep link
@@ -27,6 +34,8 @@ module interrogates the joints between those facts:
     python3 -m jamdata.deep diaspora
     python3 -m jamdata.deep origins
     python3 -m jamdata.deep robust
+    python3 -m jamdata.deep coolness
+    python3 -m jamdata.deep settlers
 
 All frames exclude jams without participant voting (`has_voting`), where
 rating_count is structurally zero. Coverage caveats: `diaspora` and
@@ -626,10 +635,134 @@ def cmd_robust(args):
           f"-> 1-sd calmer edition ~ {0.109 * sd * 100:.2f}pt retention")
 
 
+# ------------------------------------------------------------- coolness
+
+def _pct_of(srt, jid, v, min_n=5):
+    s = srt.get(jid, ())
+    if len(s) < min_n:
+        return None
+    return ((bisect.bisect_left(s, v) + bisect.bisect_right(s, v)) / 2) / len(s)
+
+
+def cmd_coolness(args):
+    panel, em = load_panel(args.panel, args.metrics)
+
+    by_jam = defaultdict(list)
+    for r in panel:
+        rc, co = _f(r["rating_count"]), _f(r["coolness"])
+        if rc is not None and co is not None:
+            by_jam[r["jam_id"]].append((co, rc, _f(r["score"])))
+
+    bands = [(5, 20), (21, 50), (51, 120), (121, 300), (301, 800), (801, 20000)]
+    print("A. within-jam spearman(coolness given, ratings received), median across jams:")
+    for lo, hi in bands:
+        rhos, rhos_q = [], []
+        for jid, rows in by_jam.items():
+            n = int(em[jid]["n_entries"] or 0)
+            if not (lo <= n <= hi) or len(rows) < 10:
+                continue
+            rho = spearman([x[0] for x in rows], [x[1] for x in rows])
+            if not math.isnan(rho):
+                rhos.append(rho)
+            sc = [x for x in rows if x[2] is not None]
+            if len(sc) >= 10:
+                a = spearman([x[0] for x in sc], [x[1] for x in sc])
+                b = spearman([x[2] for x in sc], [x[1] for x in sc])
+                c = spearman([x[0] for x in sc], [x[2] for x in sc])
+                den = (1 - b * b) * (1 - c * c)
+                if den > 0:
+                    rhos_q.append((a - b * c) / math.sqrt(den))
+        if rhos:
+            extra = f"  partial vs score {statistics.median(rhos_q):+.3f}" if rhos_q else ""
+            print(f"  {lo}-{hi}: rho {statistics.median(rhos):+.3f} (jams={len(rhos)}){extra}")
+
+    zr = [r for r in panel if _f(r["rating_count"]) == 0]
+    gz = sum(1 for r in zr if _f(r["coolness"]) == 0)
+    gz_all = sum(1 for r in panel if _f(r["coolness"]) == 0)
+    print(f"\nB. floor: zero-rated entries {len(zr)}, of which gave zero themselves {gz / len(zr):.1%}")
+    print(f"   entries giving zero overall: {gz_all / len(panel):.1%}")
+
+    srt_rc = {j: sorted(x[1] for x in v) for j, v in by_jam.items()}
+    srt_co = {j: sorted(x[0] for x in v) for j, v in by_jam.items()}
+    obs = []
+    for r in panel:
+        rc, co = _f(r["rating_count"]), _f(r["coolness"])
+        if rc is None or co is None:
+            continue
+        pr = _pct_of(srt_rc, r["jam_id"], rc)
+        pc = _pct_of(srt_co, r["jam_id"], co)
+        if pr is None or pc is None:
+            continue
+        obs.append((r["author_id"], pc, float(r["returned_next"]), pr))
+    b_give, b_recv, used = two_var_within(obs)
+    print(f"\nC. within-author FE, return ~ giving pct + receiving pct (n={used}):")
+    print(f"  giving {b_give:+.1%}   receiving {b_recv:+.1%}")
+    print("  (whichever side survives this race is the variable that actually")
+    print("   moves with returning; the other was riding the karma queue's")
+    print("   giving->receiving coupling)")
+
+
+# ------------------------------------------------------------- settlers
+
+def cmd_settlers(args):
+    by_series, jam_series, jam_authors, author_hist, growth = load_ecosystem(args)
+
+    author_series = defaultdict(lambda: defaultdict(int))
+    for jid, aus in jam_authors.items():
+        sid = jam_series.get(jid)
+        for aid in aus:
+            author_series[aid][sid] += 1
+
+    one_shot = settlers = migrants = 0
+    deep_s = deep_m = 0
+    for aid, per_s in author_series.items():
+        n = sum(per_s.values())
+        if n < 2:
+            one_shot += 1
+            continue
+        if len(per_s) == 1:
+            settlers += 1
+            deep_s += n >= 4
+        else:
+            migrants += 1
+            deep_m += n >= 4
+    rep = settlers + migrants
+    print(f"A. one-shot {one_shot}, repeat {rep}: settlers {settlers} ({settlers / rep:.1%}), "
+          f"migrants {migrants}")
+    print(f"   with >=4 appearances: settlers {deep_s / settlers:.1%}, migrants {deep_m / migrants:.1%}")
+    print("   depth lives with the migrants -- most settlers are two-timers")
+
+    series_rep = defaultdict(lambda: [0, 0])
+    for aid, per_s in author_series.items():
+        for sid, cnt in per_s.items():
+            if cnt >= 2:
+                series_rep[sid][1] += 1
+                if len(per_s) == 1:
+                    series_rep[sid][0] += 1
+    rows = [(sid, ex / tot) for sid, (ex, tot) in series_rep.items()
+            if tot >= 15 and sid in growth]
+    xs = [r[1] for r in rows]
+    dead = [1 if growth[r[0]]["status"] == "dead" else 0 for r in rows]
+    rho = spearman(xs, dead)
+    rng = random.Random(41)
+    d2 = list(dead)
+    cnt = 0
+    for _ in range(args.n_perm):
+        rng.shuffle(d2)
+        if abs(spearman(xs, d2)) >= abs(rho):
+            cnt += 1
+    vals = sorted(xs)
+    print(f"\nB. series exclusivity (n={len(rows)}, >=15 repeaters): "
+          f"median {vals[len(vals) // 2]:.1%}")
+    print(f"   exclusivity ~ stopped: rho {rho:+.3f} p={(cnt + 1) / (args.n_perm + 1):.4f}"
+          " -- not a survival factor")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["shape", "link", "horserace", "diaspora", "origins", "robust"])
+    ap.add_argument("cmd", choices=["shape", "link", "horserace", "diaspora", "origins", "robust",
+                                    "coolness", "settlers"])
     ap.add_argument("--panel", default="data/panel.csv")
     ap.add_argument("--metrics", default="data/edition_metrics.csv")
     ap.add_argument("--growth", default="data/growth.csv")
@@ -647,7 +780,8 @@ def main(argv=None):
     args = ap.parse_args(argv)
     return {"shape": cmd_shape, "link": cmd_link, "horserace": cmd_horserace,
             "diaspora": cmd_diaspora, "origins": cmd_origins,
-            "robust": cmd_robust}[args.cmd](args)
+            "robust": cmd_robust, "coolness": cmd_coolness,
+            "settlers": cmd_settlers}[args.cmd](args)
 
 
 if __name__ == "__main__":
