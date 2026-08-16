@@ -244,6 +244,17 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;bac
   </figure>
   <details><summary>数値を表で見る（高関与者率・無評価率つき）</summary><div id="t-comp"></div></details>
   <p class="read">主催者自身はどうか。コントリビュータ情報が取れる範囲（全投稿の18%）で見ると、<strong>少なくとも26.6%のシリーズで主催者が自分のジャムに投稿し、51.7%で主催者自身が他のジャムの参加者</strong>でもある。ただし「主催者がジャマーであること」は生存を統計的には予測しなかった（自ジャム投稿 −9.6pt、p=0.27）― 方向は示唆的だが、この被覆率では結論できない。</p>
+
+  <h2 style="font-size:20px;margin-top:8px">教師なしの検算（人と関係） ― 会場と違い、人には塊がある</h2>
+  <p class="read">§9 で会場に当てたのと同じ検算（混合正規を BIC で選択、HDBSCAN でノイズ判定）を、<strong>人</strong>（複数回投稿者42,172人 × 出現数・移動性・遊ぶ量・遊ばれる量・活動期間・主戦場規模の6特徴）と<strong>人×会場の関係</strong>（96,826組 × 訪問数・忠誠度・作者の総活動量・そこでの評価量・在籍期間）に当てた。</p>
+  <p class="read">結果は会場と対照的だ。<strong>会場の空間は連続体だった（ノイズ89%）が、人の空間には密な構造がある（ノイズわずか5%）。</strong>支配する軸は評価行動ではなく<strong>移動性と主戦場の規模</strong>で、BIC 最良の6クラスタは「まだ活動しているか」で綺麗に並ぶ。</p>
+  <figure>
+    <div id="c-people"></div>
+    <figcaption>作者クラスタ（混合正規 k=6、BIC 最良）ごとの「最終観測年に活動している割合」。ラベルは中央値プロファイルからの解釈。ホバーで詳細。</figcaption>
+  </figure>
+  <p class="read">持続する参加者の型は3つある。<strong>祭りの多会場常連</strong>（大規模ジャム中心に年数回・複数会場、3年継続、68%が現役）、<strong>地元の常連</strong>（単一シリーズに通う、50%）、<strong>回遊の職人</strong>（小規模ジャムの回遊路を高頻度で回る、45%）。対照的に、<strong>毎回別の会場を放浪する型（移動性1.0）は29〜36%しか残らない</strong> ― 会場との反復関係を1つも作らない人が最も消えやすい。遊ぶ量（give 0.49→0.55）は持続と並走するが、クラスタを分ける主軸ではない ― 型を作るのは「どこに・どの頻度で通うか」で、評価行動はその上に乗る。</p>
+  <p class="read">人×会場の関係は、8クラスタがそのまま<strong>忠誠度のスペクトル</strong>になる ― 全活動をこの会場に注ぐ「本拠地」関係（13,705組）から、12ジャムを渡る旅の一停留所（6,308組、忠誠度0.08）まで。ここで負の結果がひとつ出る。シリーズごとの「本拠地関係の割合」は生存と相関する（ρ −0.245、p=0.001）が、<strong>定着率を統制すると完全に消える（partial −0.009）</strong>。関係の質的な構成が持つ情報は、シリーズ水準では定着率という1つの数字に畳み込まれている ― 本稿が定着率を中心 KPI に据えたことの、裏側からの裏付けだ。</p>
+  <p class="note">dyad の HDBSCAN は100個の微小クラスタを返すが、これは訪問数・総活動量が小さな整数であることによる格子状の密度で、実質は連続スペクトルと読むべきだ。人・関係とも `jamdata/models.py`（people / dyads）で再現できる。</p>
 </section>
 
 <section>
@@ -1417,6 +1428,35 @@ function legend(host,items){
     t.textContent=lab.startsWith("(")?lab:"·";s.appendChild(t);
   });
   const yl=el("text",{x:ml,y:8,class:"axlab"});yl.textContent="結合距離（Ward）";s.appendChild(yl);
+})();
+
+/* ---- 28. author clusters: still-active share ---- */
+(function(){
+  const host=document.getElementById("c-people");
+  const rows=[
+    {t:"祭りの多会場常連",n:2280,apps:4,mob:0.50,jam:5876,span:1097,give:0.55,act:68},
+    {t:"地元の常連",n:3483,apps:3,mob:0.00,jam:421,span:754,give:0.55,act:50},
+    {t:"回遊の職人",n:9213,apps:5,mob:0.50,jam:184,span:818,give:0.54,act:45},
+    {t:"年1祭りのリピーター",n:7557,apps:2,mob:0.00,jam:914,span:357,give:0.50,act:38},
+    {t:"放浪の探索者",n:5906,apps:3,mob:1.00,jam:244,span:522,give:0.51,act:36},
+    {t:"二度目で去る渡り",n:13733,apps:2,mob:1.00,jam:600,span:204,give:0.49,act:29}];
+  const W=880,H=60+rows.length*46,ml=230,mr=110,mt=34,s=svg(host,W,H);
+  const X=v=>ml+v/80*(W-ml-mr);
+  [0,20,40,60,80].forEach(v=>{
+    s.appendChild(el("line",{x1:X(v),x2:X(v),y1:mt-8,y2:H-20,stroke:v===0?css("--axis"):css("--grid"),"stroke-width":v===0?1.5:1}));
+    const t=el("text",{x:X(v),y:mt-14,class:"ax","text-anchor":"middle"});t.textContent=v+"%";s.appendChild(t);
+  });
+  rows.forEach((r,i)=>{
+    const y=mt+i*46;
+    const c=r.mob===0?css("--s3"):(r.mob===1?css("--muted"):css("--s1"));
+    const b=el("rect",{x:X(0),y,width:Math.max(2,X(r.act)-X(0)),height:18,rx:4,fill:c});
+    hover(b,`${r.t} · n=${r.n.toLocaleString()} · 出現${r.apps}回 · 移動性${r.mob.toFixed(1)} · 主戦場${r.jam.toLocaleString()}件 · 期間${r.span}日 · 現役${r.act}%`);
+    s.appendChild(b);
+    const lb=el("text",{x:ml-12,y:y+13,class:"dlab","text-anchor":"end"});lb.textContent=`${r.t} (${(r.n/1000).toFixed(1)}k)`;s.appendChild(lb);
+    const vt=el("text",{x:X(r.act)+8,y:y+13,class:"dlab"});vt.textContent=r.act+"%";s.appendChild(vt);
+  });
+  const lg=el("text",{x:ml,y:H-2,class:"ax"});
+  lg.textContent="緑 = 単一会場（移動性0） · 青 = 本拠地+旅（0.5） · 灰 = 毎回別会場（1.0）";s.appendChild(lg);
 })();
 
 /* ---- 15. cadence trade-off ---- */
