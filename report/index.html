@@ -311,7 +311,12 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;bac
   <p class="read">§4 で述べた ScoreSpace（文化があって止まった回転ドア ― 定住者1.3%）と Themed Horror（文化がなくて続くニッチ ― 無評価提出44.6%でも外部評価24%が回す）を合わせると、7ケースは<strong>「生存の型」が一つではない</strong>ことの実例集になっている。これを体系化する。</p>
 
   <h2 style="font-size:20px;margin-top:8px">会場の六類型 ― 流入の出自 × 観客の開放 × 動員の規模</h2>
-  <p class="read">3つの測定可能な軸で187シリーズを機械的に分類する。<strong>新規の出自</strong>（itch ジャム経験者の割合）、<strong>観客の開放度</strong>（closure ― 参加者以外が評価するか）、そして<strong>圏外動員の絶対規模</strong>（N<sub>out</sub> = 毎回の新規 × itch 未経験率）。閾値は生存を見る前に丸い数字で固定した（経験者25%、closure 0.90/0.80、N<sub>out</sub> 100人）。</p>
+  <p class="read">分類には、ここまでの分析で既に測ってきた3つの軸だけを使う。<strong>(1) 新規の出自</strong> ― 初参加者のうち、それ以前に標本内の別ジャムへ出た形跡がある「itch 経験者」の割合。プールから人が来る会場か、圏外の共同体から来る会場かを分ける。<strong>(2) 観客の開放度</strong> ― closure、評価のうち参加者どうしで閉じている割合。参加していない観客が遊びに来るかを分ける。<strong>(3) 圏外動員の絶対規模</strong> ― N<sub>out</sub> = 毎回の新規 × itch 未経験率、つまり「毎回、itch のジャム文化の外から実人数で何人連れてくるか」。</p>
+  <p class="read">3軸目が<strong>比率ではなく絶対数</strong>なのが要点だ。比率で切ると Brackeys（経験者34%）は「プール依存」に見える。だが毎回1,000人超の新規のうち66% ― <strong>約700人 ― を itch の外から連れてきており、これは全18の孤島の動員を合計したより多い</strong>。動員のメカニズム（配信者・プラットフォームの発信力）が同じものは同じ型に入るべきで、それを捉えるのは規模の方だ。閾値は生存を見る<em>前に</em>丸い数字で固定した: N<sub>out</sub> 100人、経験者25%、closure 0.90（閉鎖）/0.80（開放）、定着11.4%（全体中央値）。判定は上から順に最初に当てはまった型に落ちる。</p>
+  <figure>
+    <div id="c-tree"></div>
+    <figcaption>判定フロー。上の条件から順に評価し、最初に当てはまった型に分類する（Yes→右、No→下）。右端は各型の件数と停止率。</figcaption>
+  </figure>
   <div style="overflow-x:auto"><table>
     <thead><tr><th>型</th><th>定義</th><th>n</th><th>停止率</th><th>定着中央値</th><th>代表例</th></tr></thead>
     <tbody>
@@ -324,12 +329,32 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;bac
     </tbody>
   </table></div>
   <figure>
+    <div class="legend" id="l-scatter"></div>
+    <div id="c-scatter"></div>
+    <figcaption>187シリーズの実データ。横軸 = 新規のうち itch 経験者の割合（左ほど圏外から人が来る）、縦軸 = 評価のうち外部観客の割合（上ほど開いている）、円の大きさ = 圏外動員 N<sub>out</sub>（対数的）、輪郭のみ = 停止したシリーズ。破線が閾値（縦: 経験者25%、横: 外部評価10%と20%）。メガホン型は位置ではなく円の大きさ（N<sub>out</sub> ≥ 100）で決まることに注意 ― Brackeys や GameDev.js は右下の「プール寄り」の位置にいながらメガホンだ。</figcaption>
+  </figure>
+  <figure>
     <div id="c-types"></div>
     <figcaption>型ごとの停止率（左）と、型の内部で定着率の中央値で上下に割ったときの停止率（右）。生存の法則そのものが型で違う ― 劇場・出島・孤島では定着が3倍差を生み、メガホンと停留所ではほとんど分けない。</figcaption>
   </figure>
   <p class="read">読みどころは3つ。第一に、<strong>「YouTuber が人を募る」構造 ― メガホン型 ― はほとんど死なない</strong>（14例中1停止）。GMTK・Brackeys のような配信者、GitHub・Kenney・GDevelop のようなプラットフォームが該当し、定着率は8〜25%とバラバラなのに生存する。N が主催者の発信力に外生的に固定されているため、<strong>コミュニティの内部状態が寿命に影響しない</strong>唯一の型だ（小型のクリエイター会場 ― OLC CodeJam など ― は動員100人未満で出島型に入り、そこでは内部状態が効く）。</p>
   <p class="read">第二に、<strong>同じ「技術縛り」でも型が割れる</strong>。GameDev.js（JavaScript）は経験者34%・N<sub>out</sub> 119人/回で<strong>メガホン型</strong> ― js13kGames を擁する主催の既存 JS コミュニティが圏外から動員し続け、しかも JS は itch の主要媒体なのでプールからも人が来る。Bevy Jam（Rust）は<strong>出島型</strong>、Ebitengine（Go）と Autumn Lisp は<strong>孤島型</strong>。縛りの有無ではなく、<strong>その技術の母集団が itch の中に住んでいるか、外の共同体か、そして主催が何人連れて来られるか</strong>が型を決める。§9 冒頭の「ニッチ縛りは流入を減らさない」（ρ −0.078）の内訳がこれだ ― 縛りはハンデではなく、母集団の位置を映す鏡にすぎない。</p>
   <p class="read">第三に、<strong>定着率の意味が型で変わる</strong>。劇場・出島・孤島では定着の上下が停止率を3倍分ける（66.7% vs 22.2% など）が、最頻型の停留所（60シリーズ）では 56.7% vs 50.0% とほぼ分けない ― 渡り鳥の通過点は、内部の引き留めではなく回遊路の流行に運命を握られている。そして孤島は<strong>定着中央値26.2%と全型で最も高いのに、停止率55.6%と全型で最も死ぬ</strong>。§11 の提言1「まず型を確認」はこの表のことである。</p>
+  <p class="read">分類が閾値の置き方に依存していないことも確認した。4つの閾値をそれぞれ上下に振った7通りすべてで、<strong>「メガホンが桁違いに死なず（0〜9%）、停留所と孤島が最も死ぬ（50〜60%）」という序列は不変</strong>だった。</p>
+  <details><summary>閾値の感度（7通りの停止率）</summary>
+  <div style="overflow-x:auto"><table>
+    <thead><tr><th>閾値の変更</th><th>メガホン</th><th>地元</th><th>劇場</th><th>出島</th><th>停留所</th><th>孤島</th></tr></thead>
+    <tbody>
+      <tr><td>基準</td><td>7% (14)</td><td>39% (33)</td><td>44% (36)</td><td>46% (26)</td><td>53% (60)</td><td>56% (18)</td></tr>
+      <tr><td>経験者 20%</td><td>7% (14)</td><td>41% (39)</td><td>44% (43)</td><td>50% (16)</td><td>54% (61)</td><td>50% (14)</td></tr>
+      <tr><td>経験者 30%</td><td>7% (14)</td><td>39% (33)</td><td>42% (26)</td><td>49% (37)</td><td>51% (57)</td><td>60% (20)</td></tr>
+      <tr><td>closure −0.05</td><td>7% (14)</td><td>36% (36)</td><td>52% (27)</td><td>48% (23)</td><td>52% (66)</td><td>52% (21)</td></tr>
+      <tr><td>closure +0.05</td><td>7% (14)</td><td>41% (32)</td><td>43% (44)</td><td>46% (28)</td><td>55% (53)</td><td>56% (16)</td></tr>
+      <tr><td>N<sub>out</sub> 70人</td><td>9% (22)</td><td>39% (33)</td><td>47% (34)</td><td>48% (25)</td><td>55% (56)</td><td>59% (17)</td></tr>
+      <tr><td>N<sub>out</sub> 150人</td><td>0% (8)</td><td>37% (35)</td><td>44% (36)</td><td>44% (27)</td><td>52% (63)</td><td>56% (18)</td></tr>
+    </tbody>
+  </table></div>
+  </details>
 
   <h2 style="font-size:20px;margin-top:8px">ケーススタディ: Ebitengine Game Jam ― 「衰退」を会計する</h2>
   <p class="read">枠組みの適用例として、投稿13〜22件・年1回・5回開催の零細ジャムを分解する。1作あたり評価数は5年で 15.1 → 6.5 と半減以下で、素朴に読めば「遊ばれなくなって衰退」に見える。同年・同規模比に直すと <strong>2.27 → 1.11</strong> ― 標準の2.3倍という例外的に熱心な初年度から、普通の水準への4年がかりの平均回帰であり、標準を下回ってはいない。</p>
@@ -1205,6 +1230,107 @@ function legend(host,items){
     hover(c2,`${d.name}型 · 定着 上半分 · 停止 ${d.hi}%`);s.appendChild(c2);
   });
   const lg=el("text",{x:rx,y:H-6,class:"ax"});lg.textContent="● 赤 = 定着が型の中央値未満 · 青 = 以上";s.appendChild(lg);
+})();
+
+
+/* ---- 24. typology decision tree ---- */
+(function(){
+  const host=document.getElementById("c-tree");
+  const W=880,H=470,s=svg(host,W,H);
+  const cond=[
+    "毎回100人以上を圏外から動員？（N_out ≥ 100）",
+    "新規の itch 経験者 ≤ 25% で、評価が閉じている（closure ≥ 0.90）？",
+    "新規の itch 経験者 ≤ 25%（観客には開いている）？",
+    "外部観客が評価する？（closure ≤ 0.80）",
+    "定着率 ≥ 11.4%（全体中央値）？"];
+  const types=[
+    {t:"メガホン型",n:14,d:"7.1%",c:css("--s4")},
+    {t:"孤島型",n:18,d:"55.6%",c:css("--no")},
+    {t:"出島型",n:26,d:"46.2%",c:css("--s2")},
+    {t:"劇場型",n:36,d:"44.4%",c:css("--s1")},
+    {t:"地元型",n:33,d:"39.4%",c:css("--s3")}];
+  const CX=40,CW=470,TX=590,TW=250,BH=40,GAP=44;
+  cond.forEach((q,i)=>{
+    const y=16+i*(BH+GAP);
+    s.appendChild(el("rect",{x:CX,y,width:CW,height:BH,rx:6,fill:css("--surface"),stroke:css("--axis")}));
+    const t=el("text",{x:CX+14,y:y+25,class:"dlab"});t.textContent=q;s.appendChild(t);
+    // yes arrow -> type box
+    const ty=types[i];
+    s.appendChild(el("line",{x1:CX+CW,x2:TX-8,y1:y+BH/2,y2:y+BH/2,stroke:css("--axis"),"stroke-width":1.5}));
+    s.appendChild(el("path",{d:`M ${TX-8} ${y+BH/2-4} L ${TX} ${y+BH/2} L ${TX-8} ${y+BH/2+4} Z`,fill:css("--axis")}));
+    const yl=el("text",{x:CX+CW+10,y:y+BH/2-7,class:"ax"});yl.textContent="Yes";s.appendChild(yl);
+    s.appendChild(el("rect",{x:TX,y,width:TW,height:BH,rx:6,fill:ty.c,"fill-opacity":.16,stroke:ty.c,"stroke-width":1.5}));
+    const tt=el("text",{x:TX+14,y:y+25,class:"dlab"});tt.textContent=`${ty.t}  n=${ty.n} · 停止 ${ty.d}`;s.appendChild(tt);
+    // no arrow down
+    if(i<cond.length-1){
+      const x=CX+40;
+      s.appendChild(el("line",{x1:x,x2:x,y1:y+BH,y2:y+BH+GAP-8,stroke:css("--axis"),"stroke-width":1.5}));
+      s.appendChild(el("path",{d:`M ${x-4} ${y+BH+GAP-8} L ${x} ${y+BH+GAP} L ${x+4} ${y+BH+GAP-8} Z`,fill:css("--axis")}));
+      const nl=el("text",{x:x+10,y:y+BH+GAP/2+4,class:"ax"});nl.textContent="No";s.appendChild(nl);
+    }else{
+      const y2=y+BH+GAP;
+      const x=CX+40;
+      s.appendChild(el("line",{x1:x,x2:x,y1:y+BH,y2:y2-8,stroke:css("--axis"),"stroke-width":1.5}));
+      s.appendChild(el("path",{d:`M ${x-4} ${y2-8} L ${x} ${y2} L ${x+4} ${y2-8} Z`,fill:css("--axis")}));
+      const nl=el("text",{x:x+10,y:y+BH+GAP/2+4,class:"ax"});nl.textContent="No";s.appendChild(nl);
+      const c=css("--muted");
+      s.appendChild(el("rect",{x:CX,y:y2,width:CW,height:BH,rx:6,fill:c,"fill-opacity":.16,stroke:c,"stroke-width":1.5}));
+      const tt2=el("text",{x:CX+14,y:y2+25,class:"dlab"});tt2.textContent="停留所型  n=60 · 停止 53.3%（最頻型）";s.appendChild(tt2);
+    }
+  });
+})();
+
+/* ---- 25. typology scatter: 187 series ---- */
+(function(){
+  const P=[{"s":"gmtk game jam","v":0.23,"e":0.36,"n":3352,"d":0,"t":"mega"},{"s":"brackeys game jam","v":0.34,"e":0.1,"n":702,"d":0,"t":"mega"},{"s":"game off","v":0.29,"e":0.05,"n":303,"d":0,"t":"mega"},{"s":"boss rush jam","v":0.44,"e":0.12,"n":199,"d":0,"t":"mega"},{"s":"kenney jam","v":0.46,"e":0.16,"n":193,"d":0,"t":"mega"},{"s":"gamedev js jam","v":0.34,"e":0.01,"n":119,"d":0,"t":"mega"},{"s":"gamedev tv game jam","v":0.24,"e":0.05,"n":576,"d":0,"t":"mega"},{"s":"scream jam","v":0.38,"e":0.04,"n":104,"d":1,"t":"mega"},{"s":"1 bit jam","v":0.44,"e":0.06,"n":50,"d":0,"t":"waystation"},{"s":"gbjam","v":0.35,"e":0.05,"n":72,"d":0,"t":"waystation"},{"s":"gdevelop big game jam","v":0.23,"e":0,"n":183,"d":0,"t":"mega"},{"s":"black and white jam","v":0.48,"e":0.08,"n":12,"d":1,"t":"waystation"},{"s":"ost composing jam","v":0.17,"e":0.01,"n":72,"d":0,"t":"island"},{"s":"vimjam","v":0.44,"e":0.03,"n":87,"d":1,"t":"waystation"},{"s":"paint jam","v":0.31,"e":0,"n":58,"d":1,"t":"waystation"},{"s":"bullet hell jam","v":0.47,"e":0.06,"n":107,"d":0,"t":"mega"},{"s":"finally finish something","v":0.32,"e":0,"n":100,"d":0,"t":"mega"},{"s":"mini jam","v":0.32,"e":0.04,"n":34,"d":0,"t":"waystation"},{"s":"dungeon crawler jam","v":0.45,"e":0.05,"n":45,"d":0,"t":"hometown"},{"s":"lowrezjam","v":0.44,"e":0,"n":108,"d":0,"t":"mega"},{"s":"spooktober annual visual n","v":0.24,"e":0.61,"n":140,"d":0,"t":"mega"},{"s":"maxter s jam","v":0.14,"e":0.03,"n":188,"d":0,"t":"mega"},{"s":"godot wild jam","v":0.33,"e":0.1,"n":31,"d":0,"t":"hometown"},{"s":"7drl challenge","v":0.37,"e":0.3,"n":80,"d":0,"t":"theater"},{"s":"historically accurate game","v":0.43,"e":0.12,"n":40,"d":1,"t":"waystation"},{"s":"nokia 3310 jam","v":0.44,"e":0.03,"n":70,"d":0,"t":"waystation"},{"s":"metroidvania month","v":0.48,"e":0.08,"n":13,"d":0,"t":"waystation"},{"s":"major jam","v":0.49,"e":0.07,"n":54,"d":0,"t":"waystation"},{"s":"gdko","v":0.59,"e":0,"n":29,"d":0,"t":"hometown"},{"s":"bored pixels jam","v":0.37,"e":0.28,"n":13,"d":1,"t":"theater"},{"s":"byog","v":0.28,"e":0.56,"n":72,"d":0,"t":"theater"},{"s":"l ve jam","v":0.32,"e":0.06,"n":23,"d":0,"t":"hometown"},{"s":"dani s basement jam","v":0.27,"e":0,"n":23,"d":1,"t":"waystation"},{"s":"scorespace jam","v":0.42,"e":0.02,"n":46,"d":1,"t":"waystation"},{"s":"b1t jam","v":0.52,"e":0.1,"n":37,"d":0,"t":"waystation"},{"s":"speedjam","v":0.46,"e":0.07,"n":28,"d":1,"t":"waystation"},{"s":"discord jam","v":0.43,"e":0.09,"n":35,"d":1,"t":"hometown"},{"s":"benbonk game jam","v":0.34,"e":0.06,"n":51,"d":1,"t":"waystation"},{"s":"themed horror game jam","v":0.46,"e":0.24,"n":14,"d":0,"t":"theater"},{"s":"level up game jam","v":0.26,"e":0.25,"n":61,"d":0,"t":"theater"},{"s":"mashup game jam","v":0.48,"e":0.14,"n":21,"d":0,"t":"waystation"},{"s":"mechjam","v":0.46,"e":0.19,"n":47,"d":0,"t":"waystation"},{"s":"vr jam","v":0.16,"e":0.13,"n":68,"d":1,"t":"dejima"},{"s":"magical girl game jam","v":0.51,"e":0.23,"n":12,"d":0,"t":"theater"},{"s":"jamcraft","v":0.38,"e":0.02,"n":13,"d":1,"t":"waystation"},{"s":"cozy fall jam","v":0.45,"e":0.07,"n":72,"d":0,"t":"waystation"},{"s":"zenojam perfect jam for be","v":0.25,"e":0.07,"n":57,"d":1,"t":"waystation"},{"s":"newbies game jam","v":0.21,"e":0,"n":34,"d":1,"t":"island"},{"s":"mini jame gam","v":0.35,"e":0.09,"n":34,"d":0,"t":"waystation"},{"s":"alchemy jam","v":0.38,"e":0,"n":9,"d":0,"t":"hometown"},{"s":"ctrl alt jam","v":0.25,"e":0.42,"n":22,"d":1,"t":"theater"},{"s":"kindred community jam","v":0.36,"e":0.26,"n":20,"d":1,"t":"theater"},{"s":"olc codejam","v":0.15,"e":0.12,"n":41,"d":0,"t":"dejima"},{"s":"jame gam","v":0.35,"e":0.03,"n":19,"d":0,"t":"waystation"},{"s":"pizza jam pizza prize","v":0.41,"e":0.18,"n":30,"d":0,"t":"waystation"},{"s":"minigame a month","v":0.47,"e":0.04,"n":24,"d":1,"t":"waystation"},{"s":"devs that jam 36 hour chal","v":0.41,"e":0.12,"n":13,"d":0,"t":"waystation"},{"s":"fireside jam","v":0.44,"e":0.09,"n":29,"d":0,"t":"hometown"},{"s":"mvm","v":0.58,"e":0,"n":3,"d":0,"t":"hometown"},{"s":"micro jam","v":0.43,"e":0,"n":18,"d":0,"t":"waystation"},{"s":"tool jam","v":0.53,"e":0.08,"n":24,"d":1,"t":"waystation"},{"s":"bevy jam","v":0.17,"e":0.38,"n":49,"d":0,"t":"dejima"},{"s":"so bad it s good jam","v":0.4,"e":0.13,"n":18,"d":0,"t":"hometown"},{"s":"climate jam","v":0.29,"e":0.46,"n":6,"d":0,"t":"theater"},{"s":"liminal game jam","v":0.42,"e":0.09,"n":17,"d":0,"t":"waystation"},{"s":"gamesplusjam","v":0.3,"e":0.04,"n":36,"d":1,"t":"waystation"},{"s":"interstellar game jam","v":0.48,"e":0.16,"n":15,"d":0,"t":"waystation"},{"s":"buddy up jam","v":0.4,"e":0.3,"n":17,"d":1,"t":"theater"},{"s":"untitled game jam","v":0.39,"e":0.25,"n":6,"d":0,"t":"theater"},{"s":"goedware game jam prizes","v":0.51,"e":0.05,"n":13,"d":0,"t":"hometown"},{"s":"game zanga","v":0.07,"e":0,"n":51,"d":1,"t":"island"},{"s":"inkjam","v":0.19,"e":0.24,"n":17,"d":1,"t":"dejima"},{"s":"chili code jam","v":0.56,"e":0.07,"n":26,"d":0,"t":"waystation"},{"s":"linux game jam","v":0.23,"e":0,"n":21,"d":1,"t":"island"},{"s":"trijam","v":0.41,"e":0.1,"n":6,"d":0,"t":"hometown"},{"s":"strawberry jam","v":0.15,"e":0.02,"n":28,"d":0,"t":"island"},{"s":"feedback quest","v":0.43,"e":0.54,"n":31,"d":1,"t":"theater"},{"s":"pb game jam","v":0.27,"e":0.33,"n":20,"d":1,"t":"theater"},{"s":"uplifting game jam","v":0.62,"e":0,"n":10,"d":0,"t":"hometown"},{"s":"holojam","v":0.25,"e":0.05,"n":23,"d":0,"t":"island"},{"s":"pjp game jam","v":0.34,"e":0.09,"n":16,"d":0,"t":"waystation"},{"s":"scratch game jam","v":0.11,"e":0.18,"n":15,"d":1,"t":"dejima"},{"s":"gamedevnetwork","v":0.24,"e":0.31,"n":14,"d":1,"t":"dejima"},{"s":"post jam jam","v":0.77,"e":0.02,"n":5,"d":0,"t":"waystation"},{"s":"playjam","v":0.3,"e":0.37,"n":7,"d":0,"t":"theater"},{"s":"pursuing pixels james jam ","v":0.49,"e":0.33,"n":25,"d":0,"t":"theater"},{"s":"open jam","v":0.22,"e":0.19,"n":10,"d":1,"t":"dejima"},{"s":"rainbow jam","v":0.31,"e":0.01,"n":14,"d":1,"t":"hometown"},{"s":"gdl","v":0.25,"e":0.34,"n":9,"d":1,"t":"theater"},{"s":"narrative driven jam","v":0.41,"e":0.22,"n":7,"d":1,"t":"theater"},{"s":"one minute game jam","v":0.42,"e":0.05,"n":21,"d":1,"t":"waystation"},{"s":"impressions composing jam","v":0.35,"e":0.01,"n":16,"d":0,"t":"hometown"},{"s":"gamedev insiders","v":0.4,"e":0.02,"n":10,"d":0,"t":"waystation"},{"s":"historically accurate game","v":0.42,"e":0.11,"n":6,"d":1,"t":"hometown"},{"s":"continue your game","v":0.53,"e":0,"n":16,"d":0,"t":"hometown"},{"s":"chill devs","v":0.34,"e":0.12,"n":11,"d":1,"t":"waystation"},{"s":"roguelike jam","v":0.51,"e":0.18,"n":8,"d":1,"t":"waystation"},{"s":"touhou fan game jam","v":0.23,"e":0.48,"n":17,"d":0,"t":"dejima"},{"s":"unpolished jam","v":0.44,"e":0.12,"n":18,"d":1,"t":"waystation"},{"s":"rpg maker horror game jam","v":0.25,"e":0.48,"n":6,"d":0,"t":"dejima"},{"s":"farm jam","v":0.4,"e":0.01,"n":10,"d":0,"t":"waystation"},{"s":"ukrainian visual novel jam","v":0.04,"e":0,"n":34,"d":0,"t":"island"},{"s":"indie varvar s jam","v":0.15,"e":0.02,"n":29,"d":1,"t":"island"},{"s":"udc jam","v":0.31,"e":0,"n":10,"d":0,"t":"waystation"},{"s":"artists tavern game jam","v":0.42,"e":0.08,"n":5,"d":0,"t":"waystation"},{"s":"lame jam","v":0.36,"e":0,"n":14,"d":1,"t":"waystation"},{"s":"solo game jam","v":0.33,"e":0.02,"n":16,"d":1,"t":"waystation"},{"s":"tavern game jam","v":0.39,"e":0.0,"n":15,"d":1,"t":"waystation"},{"s":"picocad jam","v":0.21,"e":0,"n":2,"d":1,"t":"island"},{"s":"games for blind gamers","v":0.47,"e":0.4,"n":13,"d":0,"t":"theater"},{"s":"game like jam","v":0.51,"e":0.09,"n":6,"d":0,"t":"hometown"},{"s":"alternative soundtrack","v":0.46,"e":0,"n":11,"d":1,"t":"hometown"},{"s":"improve my game jam","v":0.62,"e":0.06,"n":6,"d":0,"t":"waystation"},{"s":"fist","v":0.09,"e":0,"n":17,"d":0,"t":"island"},{"s":"texas game jam","v":0.22,"e":0.1,"n":28,"d":0,"t":"dejima"},{"s":"retrograde jam","v":0.48,"e":0.2,"n":13,"d":1,"t":"theater"},{"s":"devs that jam 36hr challen","v":0.52,"e":0.18,"n":6,"d":1,"t":"waystation"},{"s":"macro jam","v":0.42,"e":0,"n":10,"d":1,"t":"waystation"},{"s":"quad jam","v":0.4,"e":0,"n":8,"d":1,"t":"waystation"},{"s":"opr writing jam","v":0.02,"e":0,"n":26,"d":0,"t":"island"},{"s":"gamedevhq community jam","v":0.4,"e":0.27,"n":10,"d":1,"t":"theater"},{"s":"gdex game jam","v":0.26,"e":0.28,"n":10,"d":0,"t":"theater"},{"s":"regenerate game jam","v":0.35,"e":0.24,"n":12,"d":0,"t":"theater"},{"s":"up steam","v":0.0,"e":0.98,"n":86,"d":0,"t":"dejima"},{"s":"mini gim","v":0.34,"e":0.05,"n":14,"d":1,"t":"waystation"},{"s":"rpg mania","v":0.43,"e":0.18,"n":5,"d":0,"t":"waystation"},{"s":"b3agz jam","v":0.38,"e":0.15,"n":13,"d":0,"t":"hometown"},{"s":"giant rom","v":0.05,"e":0,"n":31,"d":1,"t":"island"},{"s":"low quality game jam","v":0.33,"e":1,"n":15,"d":1,"t":"theater"},{"s":"wonderjam","v":0.47,"e":0.06,"n":7,"d":1,"t":"waystation"},{"s":"mixjam","v":0.48,"e":0.01,"n":4,"d":1,"t":"waystation"},{"s":"3d modelling jam","v":0.38,"e":0,"n":11,"d":0,"t":"waystation"},{"s":"future inspire jam","v":0.48,"e":0.48,"n":9,"d":1,"t":"theater"},{"s":"godot xr game jam","v":0.46,"e":0.12,"n":9,"d":0,"t":"hometown"},{"s":"novice summer jam series","v":0.25,"e":0.13,"n":8,"d":1,"t":"waystation"},{"s":"dev squad jam","v":0.12,"e":0.45,"n":15,"d":1,"t":"dejima"},{"s":"simplejam","v":0.34,"e":0,"n":5,"d":1,"t":"hometown"},{"s":"new years incremental game","v":0.35,"e":0.89,"n":14,"d":0,"t":"theater"},{"s":"lm0b beginners game jam","v":0.15,"e":0,"n":10,"d":1,"t":"island"},{"s":"untitled game jam s birthd","v":0.66,"e":0.33,"n":7,"d":0,"t":"theater"},{"s":"xanderjam","v":0.57,"e":0,"n":6,"d":1,"t":"hometown"},{"s":"3d modelling jam with blen","v":0.33,"e":0,"n":14,"d":1,"t":"hometown"},{"s":"touhou pride game jam","v":0.51,"e":0.5,"n":11,"d":0,"t":"theater"},{"s":"haxejam","v":0.39,"e":0.41,"n":6,"d":0,"t":"theater"},{"s":"orbital game jam","v":0.16,"e":0.43,"n":12,"d":0,"t":"dejima"},{"s":"honest jam","v":0.38,"e":0,"n":9,"d":0,"t":"hometown"},{"s":"nsfw minijam","v":0.32,"e":0.03,"n":5,"d":0,"t":"hometown"},{"s":"godot india community game","v":0.29,"e":0.31,"n":6,"d":1,"t":"theater"},{"s":"gamecodeur game jam","v":0.13,"e":0.25,"n":11,"d":1,"t":"dejima"},{"s":"rpg maker themed game jam","v":0.39,"e":0.56,"n":4,"d":0,"t":"theater"},{"s":"60 minutes","v":0.52,"e":0.07,"n":13,"d":1,"t":"waystation"},{"s":"nsfw minijam","v":0.33,"e":0.05,"n":6,"d":1,"t":"hometown"},{"s":"ectocomp","v":0.23,"e":0.41,"n":23,"d":0,"t":"dejima"},{"s":"rayuela de arena","v":0.11,"e":0.33,"n":12,"d":0,"t":"dejima"},{"s":"igu winter jam","v":0.31,"e":0,"n":7,"d":0,"t":"waystation"},{"s":"minibeansjam","v":0.25,"e":0.2,"n":8,"d":0,"t":"dejima"},{"s":"broken telephone jam","v":0.38,"e":0,"n":5,"d":1,"t":"hometown"},{"s":"ebitengine game jam","v":0.18,"e":0.03,"n":7,"d":0,"t":"island"},{"s":"planet game jam","v":0.42,"e":0.21,"n":3,"d":0,"t":"theater"},{"s":"acorn jam","v":0.57,"e":0.33,"n":5,"d":1,"t":"theater"},{"s":"mapemounde","v":0.06,"e":0.06,"n":7,"d":1,"t":"island"},{"s":"game breaker s toolkit jam","v":0.41,"e":0.11,"n":9,"d":0,"t":"hometown"},{"s":"create jam spring","v":0.26,"e":0.54,"n":10,"d":0,"t":"theater"},{"s":"always learning jam","v":0.3,"e":0.01,"n":9,"d":1,"t":"waystation"},{"s":"monthly scratch jam","v":0.16,"e":0.03,"n":7,"d":1,"t":"island"},{"s":"autumn lisp game jam","v":0.19,"e":0.06,"n":9,"d":0,"t":"island"},{"s":"48 secret jam","v":0.29,"e":0.35,"n":6,"d":1,"t":"theater"},{"s":"nsjs summer jam","v":0.23,"e":0.27,"n":5,"d":1,"t":"dejima"},{"s":"weekly note composing jam","v":0.39,"e":0,"n":4,"d":1,"t":"hometown"},{"s":"simple game jam","v":0.15,"e":0.26,"n":8,"d":1,"t":"dejima"},{"s":"friday night game jam","v":0.5,"e":0,"n":2,"d":1,"t":"hometown"},{"s":"100 jtagame jam","v":0.42,"e":0.16,"n":6,"d":1,"t":"waystation"},{"s":"utah indie game jam","v":0.17,"e":0.23,"n":8,"d":0,"t":"dejima"},{"s":"sprint","v":0.56,"e":0,"n":4,"d":0,"t":"hometown"},{"s":"swap jam","v":0.42,"e":0.06,"n":5,"d":1,"t":"waystation"},{"s":"pp jam","v":0.37,"e":0,"n":4,"d":1,"t":"waystation"},{"s":"redline s monthly composin","v":0.57,"e":0.03,"n":3,"d":1,"t":"hometown"},{"s":"gamecodeur","v":0.02,"e":0.01,"n":9,"d":1,"t":"island"},{"s":"godocikowy d em","v":0.22,"e":1,"n":5,"d":0,"t":"dejima"},{"s":"udc jam week","v":0.17,"e":0.55,"n":4,"d":1,"t":"dejima"},{"s":"nitro music rumble","v":0.46,"e":0.1,"n":3,"d":1,"t":"hometown"},{"s":"haw gamejam","v":0.08,"e":0.75,"n":6,"d":0,"t":"dejima"},{"s":"athens game jam","v":0.06,"e":0.63,"n":5,"d":1,"t":"dejima"},{"s":"gdfg s monthly game jam","v":0.23,"e":0.3,"n":3,"d":1,"t":"dejima"},{"s":"la gameja","v":0.09,"e":0.6,"n":5,"d":0,"t":"dejima"},{"s":"game jam francophone","v":0.47,"e":0.56,"n":4,"d":1,"t":"theater"},{"s":"we be jammin","v":0.42,"e":0.21,"n":2,"d":0,"t":"theater"}];
+  const host=document.getElementById("c-scatter");
+  const COL={mega:css("--s4"),island:css("--no"),dejima:css("--s2"),theater:css("--s1"),hometown:css("--s3"),waystation:css("--muted")};
+  const NAME={mega:"メガホン",island:"孤島",dejima:"出島",theater:"劇場",hometown:"地元",waystation:"停留所"};
+  legend(document.getElementById("l-scatter"),
+    ["mega","hometown","theater","dejima","waystation","island"].map(t=>({c:COL[t],t:NAME[t]})));
+  const W=880,H=470,ml=56,mr=24,mt=18,mb=54,s=svg(host,W,H);
+  const X=v=>ml+Math.min(v,0.7)/0.7*(W-ml-mr);
+  const Y=v=>mt+(1-Math.min(v,1))*(H-mt-mb);
+  for(let v=0;v<=0.7;v+=0.1){
+    s.appendChild(el("line",{x1:X(v),x2:X(v),y1:mt,y2:H-mb,class:"gl"}));
+    const t=el("text",{x:X(v),y:H-mb+18,class:"ax","text-anchor":"middle"});t.textContent=Math.round(v*100)+"%";s.appendChild(t);
+  }
+  for(let v=0;v<=1;v+=0.2){
+    s.appendChild(el("line",{x1:ml,x2:W-mr,y1:Y(v),y2:Y(v),class:"gl"}));
+    const t=el("text",{x:ml-8,y:Y(v)+4,class:"ax","text-anchor":"end"});t.textContent=Math.round(v*100)+"%";s.appendChild(t);
+  }
+  // threshold guides
+  s.appendChild(el("line",{x1:X(0.25),x2:X(0.25),y1:mt,y2:H-mb,stroke:css("--ink-2"),"stroke-width":1.2,"stroke-dasharray":"5 5",opacity:.6}));
+  [[0.10],[0.20]].forEach(([v])=>{
+    s.appendChild(el("line",{x1:ml,x2:W-mr,y1:Y(v),y2:Y(v),stroke:css("--ink-2"),"stroke-width":1.2,"stroke-dasharray":"5 5",opacity:.6}));
+  });
+  const xl=el("text",{x:ml+(W-ml-mr)/2,y:H-mb+38,class:"axlab","text-anchor":"middle"});
+  xl.textContent="新規参加者のうち itch ジャム経験者の割合 →（左 = 圏外から人が来る）";s.appendChild(xl);
+  const yl=el("text",{x:14,y:mt-4,class:"axlab"});yl.textContent="↑ 外部観客の評価割合 (1 − closure)";s.appendChild(yl);
+  // jitter for e==0 pileup, deterministic by name hash
+  const hash=str=>{let h=0;for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))>>>0;return h};
+  P.slice().sort((a,b)=>b.n-a.n).forEach(p=>{
+    const r=3+Math.min(14,Math.sqrt(p.n)*0.45);
+    const jy=p.e<0.01?(hash(p.s)%100)/100*0.015:0;
+    const c=el("circle",{cx:X(p.v),cy:Y(p.e+jy),r,fill:p.d?css("--surface"):COL[p.t],
+      stroke:COL[p.t],"stroke-width":p.d?2:1,"fill-opacity":p.d?1:.8});
+    hover(c,`${p.s} · ${NAME[p.t]}型 · N_out ${p.n}人/回${p.d?" · 停止":""}`);
+    s.appendChild(c);
+  });
+  const LBL={"gmtk game jam":["GMTK",14,4],"brackeys game jam":["Brackeys",-14,-26],
+    "gamedev js jam":["GameDev.js",14,10],"kenney jam":["Kenney",14,-8],
+    "bevy jam":["Bevy (Rust)",-12,-12],"olc codejam":["OLC",-10,-10],
+    "godot wild jam":["Godot Wild",-12,-6],"mini jam":["Mini Jam",-12,16],
+    "ebitengine game jam":["Ebitengine (Go)",-10,-10],"autumn lisp game jam":["Lisp",6,16],
+    "touhou fan game jam":["東方",10,-8],"7drl challenge":["7DRL",12,-8],
+    "themed horror game jam":["Themed Horror",12,-10],"scorespace jam":["ScoreSpace",12,14]};
+  P.forEach(p=>{
+    const L=LBL[p.s];
+    if(!L) return;
+    const t=el("text",{x:X(p.v)+L[1],y:Y(p.e)+L[2],class:"dlab",
+      "text-anchor":L[1]<0?"end":"start"});
+    t.textContent=L[0];s.appendChild(t);
+  });
 })();
 
 /* ---- 15. cadence trade-off ---- */
