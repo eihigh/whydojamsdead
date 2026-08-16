@@ -491,6 +491,27 @@ def cmd_origins(args):
             if args.series.lower() in sid.lower():
                 print(f"  {sid}: {v:.1%} (n={n})")
 
+    # island typology: outside-fed (few itch-veteran newcomers) and
+    # internally closed (high closure). Retention advice inverts here.
+    isl, rest = [], []
+    for sid, (v, _) in series_vet.items():
+        g = growth.get(sid)
+        if not g:
+            continue
+        cl, ret = _f(g.get("closure")), _f(g.get("retention"))
+        if cl is None or ret is None:
+            continue
+        (isl if v <= 0.20 and cl >= 0.90 else rest).append(
+            (sid, ret, 1 if g["status"] == "dead" else 0))
+    print(f"\nisland-type series (veteran share <=20%, closure >=0.90): "
+          f"{len(isl)}/{len(isl) + len(rest)} = {len(isl) / (len(isl) + len(rest)):.1%}")
+    print(f"  retention median: islands {statistics.median(r[1] for r in isl):.1%} "
+          f"vs connected {statistics.median(r[1] for r in rest):.1%}")
+    print(f"  stopped: islands {statistics.mean(r[2] for r in isl):.1%} "
+          f"vs connected {statistics.mean(r[2] for r in rest):.1%}")
+    print("  High retention does not save an island whose home channel dries up;")
+    print("  retention is the wrong KPI for this 8%.")
+
     xs, dead = [], []
     for sid, (v, _) in series_vet.items():
         g = growth.get(sid)
