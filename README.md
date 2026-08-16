@@ -88,6 +88,9 @@ python3 -m jamdata.models dyads      # 作者×シリーズ関係のクラスタ
 
 python3 -m jamdata.dynamics tvhazard # 時変共変量ハザード: Mundlak分解で「水準」と「シリーズ内変化」を分離
 python3 -m jamdata.dynamics cases    # 事例検証: 個別シリーズのハザード経路と前兆あり/なしの死の分解
+
+python3 -m jamdata.trajectory shapes # 生涯曲線の形状: 関数的PCA + GMM/HDBSCAN、形状が死を予測するかのロジット
+python3 -m jamdata.trajectory cases  # 事例検証: 代表シリーズの形状クラスタ・PCスコア・曲線
 ```
 
 ## 既知の弱点
