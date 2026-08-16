@@ -36,6 +36,10 @@ module interrogates the joints between those facts:
   typology   -- six venue types from newcomer origin x audience openness
                 x absolute outside pull, with per-type survival and the
                 within-type retention gradient
+  clusters   -- unsupervised check on the typology: z-scored k-means
+                (k-means++, 30 restarts, silhouette for k) over the
+                structural features, compared to the hand types via
+                adjusted Rand index
 
     python3 -m jamdata.deep shape
     python3 -m jamdata.deep link
@@ -48,6 +52,7 @@ module interrogates the joints between those facts:
     python3 -m jamdata.deep personas
     python3 -m jamdata.deep composition
     python3 -m jamdata.deep typology
+    python3 -m jamdata.deep clusters
 
 All frames exclude jams without participant voting (`has_voting`), where
 rating_count is structurally zero. Coverage caveats: `diaspora` and
@@ -1106,11 +1111,168 @@ def cmd_typology(args):
                 break
 
 
+# ------------------------------------------------------------- clusters
+
+def _typology_rows(args):
+    """Shared feature builder for typology/clusters."""
+    by_series, jam_series, jam_authors, author_hist, growth = load_ecosystem(args)
+    series_vet = {}
+    for sid, eds in by_series.items():
+        seen = set()
+        vets = tot = 0
+        for _, _, jid, t in eds:
+            aus = jam_authors.get(jid, set())
+            for aid in aus - seen:
+                tot += 1
+                vets += any(j for tt, j in author_hist[aid]
+                            if tt < t and jam_series.get(j) != sid)
+            seen |= aus
+        if tot >= 20:
+            series_vet[sid] = vets / tot
+    with open(args.flows, encoding="utf-8") as fh:
+        inflow = defaultdict(list)
+        for r in csv.DictReader(fh):
+            v = _f(r["newcomers"])
+            if v is not None and int(r["edition_index"]) > 0:
+                inflow[r["series_id"]].append(v)
+    rows = []
+    for sid, vet in series_vet.items():
+        g = growth.get(sid)
+        if not g:
+            continue
+        cl, ret = _f(g.get("closure")), _f(g.get("retention"))
+        size, gap = _f(g.get("median_submissions")), _f(g.get("median_gap_days"))
+        if None in (cl, ret, size, gap):
+            continue
+        N = statistics.median(inflow[sid]) if inflow.get(sid) else 0
+        Nout = N * (1 - vet)
+        ext = max(0.0, min(1.0, 1 - cl))
+        if Nout >= 100:
+            t = "mega"
+        elif vet <= 0.25:
+            t = "island" if ext <= 0.10 else "dejima"
+        elif ext >= 0.20:
+            t = "theater"
+        else:
+            t = "hometown" if ret >= 0.114 else "waystation"
+        rows.append(dict(sid=sid, vet=vet, ext=ext, ret=ret, Nout=Nout,
+                         logNout=math.log10(1 + Nout), logSize=math.log10(size),
+                         logGap=math.log10(gap), type=t,
+                         dead=1 if g["status"] == "dead" else 0))
+    return rows
+
+
+def cmd_clusters(args):
+    rows = _typology_rows(args)
+    feats = ["vet", "ext", "logNout", "logSize", "logGap"]
+    ms = {k: (statistics.mean([r[k] for r in rows]),
+              statistics.pstdev([r[k] for r in rows])) for k in feats}
+    X = [[(r[k] - ms[k][0]) / ms[k][1] for k in feats] for r in rows]
+    n, d = len(X), len(feats)
+
+    def kmeans(k, seed, iters=200):
+        rng = random.Random(seed)
+        cents = [X[rng.randrange(n)][:]]
+        while len(cents) < k:
+            d2 = [min(sum((x[j] - c[j]) ** 2 for j in range(d)) for c in cents) for x in X]
+            pick = rng.random() * sum(d2)
+            acc = 0.0
+            for i, w in enumerate(d2):
+                acc += w
+                if acc >= pick:
+                    cents.append(X[i][:])
+                    break
+            else:
+                cents.append(X[-1][:])
+        lab = [0] * n
+        for _ in range(iters):
+            changed = False
+            for i, x in enumerate(X):
+                best = min(range(k), key=lambda c: sum((x[j] - cents[c][j]) ** 2 for j in range(d)))
+                if best != lab[i]:
+                    lab[i] = best
+                    changed = True
+            for c in range(k):
+                pts = [X[i] for i in range(n) if lab[i] == c]
+                if pts:
+                    cents[c] = [statistics.mean(p[j] for p in pts) for j in range(d)]
+            if not changed:
+                break
+        inert = sum(sum((X[i][j] - cents[lab[i]][j]) ** 2 for j in range(d)) for i in range(n))
+        return lab, inert
+
+    D = [[0.0] * n for _ in range(n)]
+    for i in range(n):
+        for j in range(i + 1, n):
+            D[i][j] = D[j][i] = math.sqrt(sum((X[i][t] - X[j][t]) ** 2 for t in range(d)))
+
+    def silhouette(lab):
+        ss = []
+        for i in range(n):
+            own = [D[i][j] for j in range(n) if j != i and lab[j] == lab[i]]
+            if not own:
+                continue
+            a = statistics.mean(own)
+            b = min(statistics.mean([D[i][j] for j in range(n) if lab[j] == c])
+                    for c in set(lab) if c != lab[i])
+            ss.append((b - a) / max(a, b))
+        return statistics.mean(ss)
+
+    best = {}
+    print("silhouette by k (z-scored features: origin, openness, log N_out, log size, log gap):")
+    for k in range(2, 9):
+        bl, bi = None, float("inf")
+        for seed in range(30):
+            lab, inert = kmeans(k, seed)
+            if inert < bi:
+                bi, bl = inert, lab
+        best[k] = bl
+        print(f"  k={k}: {silhouette(bl):.3f}")
+    print("Low everywhere (max ~0.28 at k=2-3): the venue space is a continuum,")
+    print("not a set of naturally separated clusters.")
+
+    from math import comb
+
+    def ari(a, b):
+        m = defaultdict(int)
+        for x, y in zip(a, b):
+            m[(x, y)] += 1
+        ca, cb = sorted(set(a)), sorted(set(b))
+        s_ij = sum(comb(v, 2) for v in m.values())
+        s_a = sum(comb(sum(m[(x, y)] for y in cb), 2) for x in ca)
+        s_b = sum(comb(sum(m[(x, y)] for x in ca), 2) for y in cb)
+        exp = s_a * s_b / comb(len(a), 2)
+        return (s_ij - exp) / ((s_a + s_b) / 2 - exp)
+
+    types = [r["type"] for r in rows]
+    lab = best[6]
+    print(f"\nk=6 solution, ARI vs hand typology: {ari(lab, types):.3f}")
+    order = sorted(set(lab), key=lambda c: statistics.mean(
+        rows[i]["dead"] for i in range(n) if lab[i] == c))
+    for c in order:
+        rs = [rows[i] for i in range(n) if lab[i] == c]
+        comp = defaultdict(int)
+        for r in rs:
+            comp[r["type"]] += 1
+        top = ", ".join(f"{t}:{v}" for t, v in sorted(comp.items(), key=lambda kv: -kv[1])[:3])
+        print(f"  n={len(rs):<3} stopped {statistics.mean(r['dead'] for r in rs):.0%}  "
+              f"vet {statistics.median(r['vet'] for r in rs):.0%} "
+              f"ext {statistics.median(r['ext'] for r in rs):.2f} "
+              f"N_out {statistics.median(r['Nout'] for r in rs):.0f} "
+              f"gap {statistics.median(10 ** r['logGap'] for r in rs):.0f}d "
+              f"ret {statistics.median(r['ret'] for r in rs):.1%}  [{top}]")
+    print("\nWhat k-means adds: cadence. Pool venues split into a high-frequency")
+    print("small wing (gap ~28d, stopped ~63%) and a slower wing (~180d, ~38%).")
+    print("Caveat: death is declared after 2x the series' own gap, so fast-cadence")
+    print("series are also detected dead sooner - part of that split is exposure.")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["shape", "link", "horserace", "diaspora", "origins", "robust",
-                                    "coolness", "settlers", "personas", "composition", "typology"])
+                                    "coolness", "settlers", "personas", "composition", "typology",
+                                    "clusters"])
     ap.add_argument("--panel", default="data/panel.csv")
     ap.add_argument("--metrics", default="data/edition_metrics.csv")
     ap.add_argument("--growth", default="data/growth.csv")
@@ -1130,7 +1292,8 @@ def main(argv=None):
             "diaspora": cmd_diaspora, "origins": cmd_origins,
             "robust": cmd_robust, "coolness": cmd_coolness,
             "settlers": cmd_settlers, "personas": cmd_personas,
-            "composition": cmd_composition, "typology": cmd_typology}[args.cmd](args)
+            "composition": cmd_composition, "typology": cmd_typology,
+            "clusters": cmd_clusters}[args.cmd](args)
 
 
 if __name__ == "__main__":
