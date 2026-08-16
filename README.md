@@ -107,6 +107,9 @@ python3 -m jamdata.authors cases      # 水準横断検証: 作者モデルの�
 
 python3 -m jamdata.ecosystem flows   # 会場間フロー: 回廊リフト・玄関口・終着駅・経験者の純輸出入
 python3 -m jamdata.ecosystem cases   # 事例検証: 代表会場の流入元・流出先と滞在/移動/離脱の分解
+
+python3 -m jamdata.adoption fit      # 関係の成立: 初訪問体験→再訪の会場固定効果ロジット(機会条件つき)
+python3 -m jamdata.adoption cases    # 事例検証: 会場別の初回転換率と歓迎勾配(recv四分位差)
 ```
 
 ## 到達点(暫定・すべてモデルベース、上のコマンドで再現可能)
