@@ -95,6 +95,9 @@ python3 -m jamdata.trajectory cases  # 事例検証: 代表シリーズの形状
 python3 -m jamdata.network embed     # 共有観客の幾何: シリーズ×作者のSVD埋め込み・コミュニティ・孤立度ロジット
 python3 -m jamdata.network migrate   # 行動的検証: 死んだシリーズの作者は埋め込み近傍へ移住するか(リフト)
 python3 -m jamdata.network cases     # 事例検証: 代表会場の正確コサイン近傍と共有作者数
+
+python3 -m jamdata.predict auc       # 死の予測可能性: 前半特徴のみ・OOF AUC・特徴集合比較・アブレーション
+python3 -m jamdata.predict cases     # 事例検証: OOF予測の意外な事例(高リスク生存・低リスク死亡)
 ```
 
 ## 既知の弱点
