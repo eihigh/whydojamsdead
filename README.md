@@ -234,9 +234,86 @@ union-find grouping fixed it — and moved the organiser-exit share from 58% to
 50.8%. Any result here is highly sensitive to how editions are grouped; check
 `data/series.csv` against jams you know before trusting a number.
 
+## The core result: a trait, not a trajectory
+
+The hypothesis is a claim about *change* — jams stop being played, and then
+they die. Two tests separate that from a claim about *level*. Series with at
+least 4 measured editions, permutation test at 20,000 resamples, each edition
+benchmarked against same-year same-size jams:
+
+| test | dead (70) | surviving (89) | difference | p |
+|---|---|---|---|---|
+| change in `cohort_ratio`, first half → second half | −0.031 | +0.042 | −0.073 | **0.227** |
+| `cohort_ratio` at the final observed edition | 0.92 | 1.20 | −0.284 | **0.031** |
+
+**The trajectory is not there.** Dead and surviving series both start at 1.05.
+Dying jams do not measurably decay in mutual play before they stop — the
+decline the hypothesis predicts is indistinguishable from noise.
+
+**The level is.** Jams that die sit ~25% below comparable jams in how much
+their participants rate each other, and they were already there. Not a size
+artifact — the gap holds inside single size buckets:
+
+| size bucket | dead | surviving |
+|---|---|---|
+| 5–40 entries | 0.92 (n=53) | 1.17 (n=42) |
+| 41–120 entries | 1.02 (n=10) | 1.31 (n=29) |
+
+So mutual play looks like a fairly stable property of a jam's community, and
+jams whose community lacks it are the ones that stop. That is a real finding,
+and it is not the hypothesis as stated. "It died because it stopped being
+played" is not supported; "it stopped because it was never much played,
+relative to its peers" is.
+
+Power caveat: n=70 dead series. p=0.227 on the trend means a small decline
+cannot be ruled out, not that none exists.
+
+### The individual-level mechanism does hold
+
+65,073 author-edition rows. Return rate to the next edition, by ratings
+received, holding constant how much the author rated others (`coolness` —
+which drives ratings received through itch's karma-weighted queue, and is the
+confound that would otherwise explain everything):
+
+| | ratingQ1 | Q2 | Q3 | Q4 | Q5 | spread |
+|---|---|---|---|---|---|---|
+| coolQ1 | 11.5% | 13.0% | 17.7% | 18.1% | 20.4% | +8.9pt |
+| coolQ2 | 14.0% | 15.1% | 18.5% | 21.0% | 22.1% | +8.1pt |
+| coolQ3 | 17.3% | 19.2% | 21.9% | 22.5% | 26.8% | +9.5pt |
+| coolQ4 | 21.0% | 20.0% | 23.7% | 24.2% | 29.9% | +9.9pt |
+
+Being played is worth about +9pt on returning, in every engagement stratum,
+and it survives controlling for the jam's own score. But **playing others is
+worth more** (+12.5pt as a main effect). The mechanism that keeps people
+coming back is reciprocal, and the receiving half is the smaller half.
+
+Dominated by three series until the full series frame lands; treat as
+provisional.
+
 ## Status
 
-Jam-level collection and series/death classification: **done, results above.**
-Participant-level panel (link 2, the load-bearing test): pipeline built,
-running on a pilot of Godot Wild Jam + Brackeys + GMTK. **No causal claim is
-supported yet** — nothing here separates attention from quality.
+Done: jam-level collection (15,424 jams), series/death classification,
+scale-aware rating metrics, the platform baseline (689 jams stratified by
+year × size), and the participant panel.
+
+In flight: the series frame (2,682 jams, 223 series with ≥4 editions). The
+core-result numbers above come from ~87% of it and will be recomputed on
+completion.
+
+Not done, and needed before any of this is causal: the regression
+discontinuity at the minimum-ratings threshold for being ranked, which is the
+only design here that would identify an effect rather than an association.
+Everything above is controlled correlation.
+
+Known weaknesses, in order of how much they should worry you:
+
+1. **Power.** 70 dead series with enough history. The null trend result is
+   "no detectable decline", not "no decline".
+2. **Death is inferred**, from silence exceeding 2× a series' own median gap.
+   No sensitivity analysis over `k` has been run.
+3. **The sample frame leaks.** Paginated crawling of a reordering listing
+   yielded 15,424 unique jams from 21,000 card slots, and it demonstrably
+   missed at least one known jam (Ebitengine 2025, added by hand).
+4. **`coolness` is a proxy**, documented by itch as rising when you rate
+   others, not as an exact count. `given`, `closure` and `cohort_ratio` all
+   inherit that.
