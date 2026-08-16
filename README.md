@@ -104,6 +104,9 @@ python3 -m jamdata.hosts cases       # 事例検証: 名前つき主催者ポー
 
 python3 -m jamdata.authors exithazard # 作者の生態系離脱ハザード: 展開平均分解(経験とサプライズ)+ Mundlak比較
 python3 -m jamdata.authors cases      # 水準横断検証: 作者モデルの会場集計 vs 会場の実測定着率
+
+python3 -m jamdata.ecosystem flows   # 会場間フロー: 回廊リフト・玄関口・終着駅・経験者の純輸出入
+python3 -m jamdata.ecosystem cases   # 事例検証: 代表会場の流入元・流出先と滞在/移動/離脱の分解
 ```
 
 ## 到達点(暫定・すべてモデルベース、上のコマンドで再現可能)
