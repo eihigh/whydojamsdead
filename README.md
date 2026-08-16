@@ -48,11 +48,12 @@ are more likely to be the type who returns. Controlling with the jam's own
 score/rank is crude — the score is itself computed from the ratings — so this
 control is directional, not clean. The stronger designs:
 
-- itch's rating queue is karma-weighted and partly random, so ratings received
-  contain a luck component orthogonal to quality
-- ranked jams need a minimum rating count to be ranked at all — a regression
-  discontinuity at that threshold compares authors who differ only in whether
-  they got a rank
+- ~~a regression discontinuity at the minimum-rating-count threshold for being
+  ranked~~ — **checked, and the threshold is not in force in the data.** See
+  "Why there is no regression discontinuity here" below.
+- author fixed effects: compare each author only against themselves. This is
+  what the project ended up using, and it removes seven eighths of the naive
+  effect.
 
 **Organiser burnout is the obvious rival explanation.** Jams plausibly stop
 because the person running them got a job, burned out, or moved on — nothing to
@@ -105,9 +106,10 @@ tens of GB and many hours; pull the jams you need.
 The obvious measure — mean ratings per submission — is not comparable across
 jams, and reading it naively inverts the causal arrow.
 
-A participant rates on the order of **14 entries** regardless of jam size
-(median across pilot editions where size isn't the binding constraint; p25 12,
-p75 15.5). That single fact determines everything:
+A participant rates on the order of **10 entries** regardless of jam size
+(median `given` across stratified-sample editions where size isn't the binding
+constraint; p25 6.4, p75 13.5 — and see the warning about this constant below).
+That single fact determines everything:
 
 - **Small jam.** With 13 entries, a participant can rate at most 12. Mean
   ratings per entry is capped by the jam's own size, so it falls when the jam
@@ -121,13 +123,20 @@ jams of different sizes. The column that can:
 
 ```
 given        = sum(coolness) / n_entries      # entries the average participant rated
-effort_ratio = given / min(n-1, 14)           # fraction of achievable effort spent
+effort_ratio = given / min(n-1, TYPICAL_EFFORT)
+cohort_ratio = given / median(given of same-year, same-size-bucket editions)
 ```
 
-Across the pilot this holds steady from 14 to 10,365 entries — Godot Wild 0.66,
-GMTK 0.71, Brackeys 0.93, Ebitengine 0.65 — where `density` spans 0.002 to 0.72
-over the same editions. Use `effort_ratio` when pooling; `cap_binds` flags which
-regime an edition is in.
+`effort_ratio` was the first attempt and it has a flaw: `TYPICAL_EFFORT` is a
+single global constant, and it moved 13.6 → 12.0 → 10.2 as the sample widened,
+dragging every value with it. It also hides that the platform trend is not
+uniform — between 2022 and 2026 the 5–40 entry cohort fell 16% while the 401+
+cohort was flat.
+
+**`cohort_ratio` is the column to use.** It benchmarks each edition against
+same-year same-size jams, is stable under resampling (median 1.00, p10 0.30,
+p90 1.69 over 601 editions), and turns "ratings fell" into the question that
+matters: did this jam fall *relative to comparable jams*, or *with* them?
 
 Also computed per edition: `closure` (share of ratings coming from inside the
 jam — 1.0 is a closed loop with no outside audience), `zero_share`, `p10`, and
@@ -146,10 +155,25 @@ neglected entries; `zero_share` and `p10` are the literal reading.
 
 Ratings per entry fell 15.1 → 6.5, which looks like the hypothesis confirming
 itself. It isn't, for 2022–2024: effort *rose* over that stretch (0.65 → 0.81).
-The jam shrank and the arithmetic followed. **2025 is where something real
-happens** — effort drops to 0.58 while submissions go *up* 13 → 14.
+The jam shrank and the arithmetic followed.
 
-Two further facts the mean hides: `zero_share` is 0.0% in all five years
+Benchmarked against same-year jams of the same size, the story changes again —
+and this supersedes an earlier reading of this table as a break in 2025:
+
+| year | 2022 | 2023 | 2024 | 2025 | 2026 |
+|---|---|---|---|---|---|
+| `cohort_ratio` | **1.99** | 1.73 | 1.67 | 1.57 | **1.13** |
+
+Not a break. A monotone four-year regression to the mean. Ebitengine was an
+exceptionally engaged small jam — twice the mutual-rating rate of a typical
+jam its size — and is now an ordinary one. The unusual year was 2022, not
+2026. Its cohort also fell 16% over the same window, so roughly a third of the
+−52% drop in `given` is the small-jam trend and the rest is losing its
+exceptional status.
+
+Two further facts the mean hides, **specific to this jam and not general** —
+across the stratified sample 22% of editions do have at least one unrated
+entry, up to 31%: `zero_share` is 0.0% in all five years
 (minimum ratings 5–11, nobody went unplayed), and `closure` runs 0.86–1.00, so
 essentially every rating comes from another entrant. This jam has no outside
 audience at all, which is why its per-entry ratings track its size so tightly.
