@@ -101,6 +101,9 @@ python3 -m jamdata.predict cases     # 事例検証: OOF予測の意外な事例
 
 python3 -m jamdata.hosts portfolio   # 主催者軸(標準ライブラリのみ): 共死の層化置換検定・死のタイミング・撤退vs剪定
 python3 -m jamdata.hosts cases       # 事例検証: 名前つき主催者ポートフォリオの分解
+
+python3 -m jamdata.authors exithazard # 作者の生態系離脱ハザード: 展開平均分解(経験とサプライズ)+ Mundlak比較
+python3 -m jamdata.authors cases      # 水準横断検証: 作者モデルの会場集計 vs 会場の実測定着率
 ```
 
 ## 既知の弱点
