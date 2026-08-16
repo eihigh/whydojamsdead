@@ -882,6 +882,29 @@ def cmd_personas(args):
     print("  Giving travels with the person, not the venue: a series' rating")
     print("  level is largely the people it manages to keep.")
 
+    # cell sizes behind the report's anonymized exemplar trajectories
+    gmtk = "gmtk::gmtk game jam"
+    gwj = "godot-wild-jam::godot wild jam"
+    a1 = sum(1 for es in by_author.values()
+             if len(es) == 1 and es[0][1] == gmtk and es[0][3] == 0)
+    a2 = sum(1 for es in by_author.values()
+             if 4 <= len(es) <= 6 and {e[1] for e in es} == {gmtk})
+    a3 = sum(1 for es in by_author.values()
+             if sum(1 for e in es if e[1] == gwj) >= 8)
+    a4 = 0
+    for es in by_author.values():
+        if len({e[1] for e in es}) < 6:
+            continue
+        gp = [_pct_of(srt_co, e[0], e[3], 8) for e in es if e[3] is not None]
+        gp = [x for x in gp if x is not None]
+        if len(gp) >= 5 and statistics.mean(gp) >= 0.75:
+            a4 += 1
+    print("\nD. exemplar archetype cell sizes (k-anonymity check for the report):")
+    print(f"  A one-shot GMTK, rated nobody: {a1}")
+    print(f"  B GMTK-only settler, 4-6 appearances: {a2}")
+    print(f"  C Godot Wild local, 8+ appearances: {a3}")
+    print(f"  D heavy migrant (6+ series, top-quartile giving): {a4}")
+
 
 def cmd_composition(args):
     by_author, srt_co, _, jam_series = load_author_entries(args)
