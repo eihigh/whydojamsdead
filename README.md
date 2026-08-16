@@ -85,6 +85,9 @@ python3 -m jamdata.models clusters   # 会場(シリーズ)の教師なし構造
 python3 -m jamdata.models hazard     # 離散時間ハザード(統制付きロジット・シリーズでクラスタ頑健SE)
 python3 -m jamdata.models people     # 作者の教師なしクラスタリング + 継続率プロファイル
 python3 -m jamdata.models dyads      # 作者×シリーズ関係のクラスタリング + 生存との関連
+
+python3 -m jamdata.dynamics tvhazard # 時変共変量ハザード: Mundlak分解で「水準」と「シリーズ内変化」を分離
+python3 -m jamdata.dynamics cases    # 事例検証: 個別シリーズのハザード経路と前兆あり/なしの死の分解
 ```
 
 ## 既知の弱点
