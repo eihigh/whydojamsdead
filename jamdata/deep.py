@@ -15,12 +15,18 @@ module interrogates the joints between those facts:
                 just this venue?
   origins    -- what share of each series' newcomers are already active in
                 other sampled jams?
+  robust     -- referee pass: death-definition sensitivity (k sweep), the
+                attention-shape estimate with the jam's score held fixed,
+                host-exit stratification of the retention->death result,
+                shared-pool statistics, and the gini effect in retention
+                points per within-series standard deviation
 
     python3 -m jamdata.deep shape
     python3 -m jamdata.deep link
     python3 -m jamdata.deep horserace
     python3 -m jamdata.deep diaspora
     python3 -m jamdata.deep origins
+    python3 -m jamdata.deep robust
 
 All frames exclude jams without participant voting (`has_voting`), where
 rating_count is structurally zero. Coverage caveats: `diaspora` and
@@ -485,13 +491,149 @@ def cmd_origins(args):
     print(f"veteran share ~ stopped: rho={rho:+.3f} p={(cnt + 1) / (args.n_perm + 1):.4f} (n={len(xs)})")
 
 
+# -------------------------------------------------------------- robust
+
+def cmd_robust(args):
+    with open(args.growth, encoding="utf-8") as fh:
+        growth = {r["series_id"]: r for r in csv.DictReader(fh)}
+    series = {}
+    with open(args.series_csv, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            series[r["series_id"]] = r
+
+    print("A. retention->stopped under alternative death thresholds k:")
+    for k in (1.5, 2.0, 2.5, 3.0):
+        rows = []
+        for sid, g in growth.items():
+            s = series.get(sid)
+            ret, cr = _f(g.get("retention")), _f(g.get("cohort_ratio"))
+            sog = _f(s["silence_over_gap"]) if s else None
+            if None in (ret, cr, sog):
+                continue
+            rows.append((ret, cr, 1 if sog > k else 0))
+        dead = [r[2] for r in rows]
+        r_ret = spearman([r[0] for r in rows], dead)
+        r_cr = spearman([r[1] for r in rows], dead)
+        r_rc = spearman([r[0] for r in rows], [r[1] for r in rows])
+        pr_ret = (r_ret - r_cr * r_rc) / math.sqrt((1 - r_cr**2) * (1 - r_rc**2))
+        pr_cr = (r_cr - r_ret * r_rc) / math.sqrt((1 - r_ret**2) * (1 - r_rc**2))
+        print(f"  k={k}: dead {sum(dead)}/{len(dead)}  partial ret {pr_ret:+.3f}  cr {pr_cr:+.3f}")
+
+    panel, _ = load_panel(args.panel, args.metrics)
+    pctile = jam_percentiles(panel)
+
+    def three_var_within(obs):
+        by_a = defaultdict(list)
+        for aid, x1, x2, x3, y in obs:
+            by_a[aid].append((x1, x2, x3, y))
+        XtX = [[0.0] * 3 for _ in range(3)]
+        Xty = [0.0] * 3
+        used = 0
+        for rows in by_a.values():
+            if len(rows) < 2:
+                continue
+            m = [statistics.mean(r[i] for r in rows) for i in range(4)]
+            for r in rows:
+                d = [r[i] - m[i] for i in range(4)]
+                for i in range(3):
+                    for j in range(3):
+                        XtX[i][j] += d[i] * d[j]
+                    Xty[i] += d[i] * d[3]
+                used += 1
+        A = [row[:] for row in XtX]
+        b = list(Xty)
+        for col in range(3):
+            piv = max(range(col, 3), key=lambda r_: abs(A[r_][col]))
+            A[col], A[piv] = A[piv], A[col]
+            b[col], b[piv] = b[piv], b[col]
+            for r_ in range(col + 1, 3):
+                fct = A[r_][col] / A[col][col]
+                for c in range(col, 3):
+                    A[r_][c] -= fct * A[col][c]
+                b[r_] -= fct * b[col]
+        x = [0.0] * 3
+        for r_ in (2, 1, 0):
+            x[r_] = (b[r_] - sum(A[r_][c] * x[c] for c in range(r_ + 1, 3))) / A[r_][r_]
+        return x, used
+
+    obs = []
+    for r in panel:
+        rc, sc = _f(r["rating_count"]), _f(r["score"])
+        if rc is None or sc is None:
+            continue
+        p = pctile(r["jam_id"], rc, min_n=5)
+        if p is None:
+            continue
+        obs.append((r["author_id"], 1.0 if p < 0.2 else 0.0, 1.0 if p >= 0.8 else 0.0,
+                    sc, float(r["returned_next"])))
+    coef, used = three_var_within(obs)
+    print(f"\nB. attention shape with the jam's score held fixed (n={used}):")
+    print(f"  bottom {coef[0]:+.1%}  top {coef[1]:+.1%}  score/pt {coef[2]:+.1%}")
+
+    print("\nC. death type by retention tercile (abandoned = host ran nothing after):")
+    rows = []
+    for sid, g in growth.items():
+        s = series.get(sid)
+        ret = _f(g.get("retention"))
+        if ret is None or not s:
+            continue
+        dead = g["status"] == "dead"
+        host_after = _f(s.get("host_other_jams_after"))
+        kind = "alive" if not dead else ("handoff" if host_after and host_after > 0 else "abandoned")
+        rows.append((ret, kind))
+    vals = sorted(r[0] for r in rows)
+    q1, q2 = vals[len(vals) // 3], vals[2 * len(vals) // 3]
+    cells = defaultdict(lambda: defaultdict(int))
+    for ret, kind in rows:
+        t = 0 if ret < q1 else (1 if ret < q2 else 2)
+        cells[t][kind] += 1
+        cells[t]["n"] += 1
+    for t, lbl in [(0, "low"), (1, "mid"), (2, "high")]:
+        n = cells[t]["n"]
+        print(f"  {lbl:>4}: abandoned {cells[t]['abandoned'] / n:.1%}  handoff {cells[t]['handoff'] / n:.1%}  (n={n})")
+
+    print("\nD. pool statistics:")
+    _, jam_series, jam_authors, author_hist, _ = load_ecosystem(args)
+    author_series = defaultdict(set)
+    author_n = defaultdict(int)
+    for jid, aus in jam_authors.items():
+        for aid in aus:
+            author_series[aid].add(jam_series.get(jid))
+            author_n[aid] += 1
+    multi = [a for a, n in author_n.items() if n >= 2]
+    share = sum(1 for a in multi if len(author_series[a]) >= 2) / len(multi)
+    print(f"  repeat authors (>=2 entries): {len(multi)}; in >=2 different series: {share:.1%}")
+    print(f"  overall next-edition return rate: "
+          f"{statistics.mean(int(r['returned_next']) for r in panel):.1%}")
+
+    em = {}
+    with open(args.metrics, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            em[r["jam_id"]] = r
+    ed = defaultdict(lambda: [0, 0])
+    for r in panel:
+        ed[(r["series_id"], r["jam_id"])][1] += 1
+    by_s = defaultdict(list)
+    for (sid, jid), (_, n) in ed.items():
+        if n < 8:
+            continue
+        g = _f(em.get(jid, {}).get("gini"))
+        if g is not None:
+            by_s[sid].append(g)
+    sds = [statistics.stdev(v) for v in by_s.values() if len(v) >= 3]
+    sd = statistics.median(sds)
+    print(f"\nE. within-series sd of gini: {sd:.3f} "
+          f"-> 1-sd calmer edition ~ {0.109 * sd * 100:.2f}pt retention")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["shape", "link", "horserace", "diaspora", "origins"])
+    ap.add_argument("cmd", choices=["shape", "link", "horserace", "diaspora", "origins", "robust"])
     ap.add_argument("--panel", default="data/panel.csv")
     ap.add_argument("--metrics", default="data/edition_metrics.csv")
     ap.add_argument("--growth", default="data/growth.csv")
+    ap.add_argument("--series-csv", default="data/series.csv")
     ap.add_argument("--flows", default="data/flows.csv")
     ap.add_argument("--editions", default="data/editions.csv")
     ap.add_argument("--jam-pages", default="data/jam_pages.csv")
@@ -504,7 +646,8 @@ def main(argv=None):
                     help="origins: print veteran share for series matching this substring")
     args = ap.parse_args(argv)
     return {"shape": cmd_shape, "link": cmd_link, "horserace": cmd_horserace,
-            "diaspora": cmd_diaspora, "origins": cmd_origins}[args.cmd](args)
+            "diaspora": cmd_diaspora, "origins": cmd_origins,
+            "robust": cmd_robust}[args.cmd](args)
 
 
 if __name__ == "__main__":
