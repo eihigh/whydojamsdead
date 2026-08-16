@@ -290,6 +290,45 @@ coming back is reciprocal, and the receiving half is the smaller half.
 Dominated by three series until the full series frame lands; treat as
 provisional.
 
+### …but most of it is sorting, not response
+
+The stratification above holds `coolness` fixed in bands. Author fixed
+effects do better: every time-invariant thing about a person — commitment,
+sociability, skill, free time — is differenced out, because each author is
+compared only against themselves. Attention is measured as the entry's
+percentile in its own jam's rating distribution, so the estimate is the
+effect of going from the least- to the most-rated entry in a jam.
+
+| estimate | effect | 95% CI (author-clustered bootstrap) |
+|---|---|---|
+| pooled, between + within authors | **+17.4%** | — |
+| within author (11,829 repeat authors, 32,431 rows) | **+2.1%** | −0.7% to +5.3% |
+| within author, ranked entries only | +4.1% | +0.7% to +7.5% |
+| …with the jam's own score controlled | +7.0% | — |
+
+**Only about an eighth of the pooled association survives** the move to
+within-person comparison, and on the full sample the remainder is not
+distinguishable from zero. People who get played are largely people who were
+coming back anyway. On ranked entries the effect is positive and holds up
+(+4 to +7 points), so it is not nothing — but it is a quarter of what the
+naive comparison implies.
+
+A caution on the method: residualising attention on score and refitting a
+one-variable model inflates the slope mechanically, because it shrinks
+var(x) without shrinking cov(x, y) proportionally. `within_author.py` fits
+both regressors jointly instead. The two-regressor and one-regressor numbers
+above sit on the same subsample so they are comparable.
+
+### Why there is no regression discontinuity here
+
+The plan was to exploit itch's minimum-ratings-to-be-ranked threshold. **That
+threshold is not in force in the data.** Of the 395 jams with a clean
+ranked/unranked split by rating count, 391 have their highest *unranked*
+entry at exactly 0 ratings, and ranked entries start at 1. The only
+discontinuity is between no ratings and any ratings, and getting zero ratings
+is not close to random assignment. No RDD is available; author fixed effects
+are the strongest identification this data supports.
+
 ## Status
 
 Done: jam-level collection (15,424 jams), series/death classification,
@@ -300,10 +339,10 @@ In flight: the series frame (2,682 jams, 223 series with ≥4 editions). The
 core-result numbers above come from ~87% of it and will be recomputed on
 completion.
 
-Not done, and needed before any of this is causal: the regression
-discontinuity at the minimum-ratings threshold for being ranked, which is the
-only design here that would identify an effect rather than an association.
-Everything above is controlled correlation.
+The regression discontinuity is off the table -- the threshold it needed does
+not exist in the data (see above). Author fixed effects are now the strongest
+design available, and they cut the individual-level effect to an eighth of its
+naive size.
 
 Known weaknesses, in order of how much they should worry you:
 
