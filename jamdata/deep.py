@@ -33,6 +33,9 @@ module interrogates the joints between those facts:
                 portable personal trait
   composition -- persona make-up of the case-study jams, plus the
                 host-as-jammer check (does a host who jams survive?)
+  typology   -- six venue types from newcomer origin x audience openness
+                x absolute outside pull, with per-type survival and the
+                within-type retention gradient
 
     python3 -m jamdata.deep shape
     python3 -m jamdata.deep link
@@ -44,6 +47,7 @@ module interrogates the joints between those facts:
     python3 -m jamdata.deep settlers
     python3 -m jamdata.deep personas
     python3 -m jamdata.deep composition
+    python3 -m jamdata.deep typology
 
 All frames exclude jams without participant voting (`has_voting`), where
 rating_count is structurally zero. Coverage caveats: `diaspora` and
@@ -1012,11 +1016,101 @@ def cmd_composition(args):
               f"{z[0] / z[1]:>7.1%}")
 
 
+# ------------------------------------------------------------- typology
+
+def cmd_typology(args):
+    """Classify series into six venue types.
+
+    Axes: where newcomers come from (share with prior itch-jam history),
+    whether outsiders rate (closure), and the ABSOLUTE outside pull
+    N_out = median inflow x (1 - veteran share). Thresholds are round
+    numbers chosen before looking at survival, not fitted to it.
+    """
+    by_series, jam_series, jam_authors, author_hist, growth = load_ecosystem(args)
+
+    series_vet = {}
+    for sid, eds in by_series.items():
+        seen = set()
+        vets = tot = 0
+        for _, _, jid, t in eds:
+            aus = jam_authors.get(jid, set())
+            for aid in aus - seen:
+                tot += 1
+                vets += any(j for tt, j in author_hist[aid]
+                            if tt < t and jam_series.get(j) != sid)
+            seen |= aus
+        if tot >= 20:
+            series_vet[sid] = vets / tot
+
+    with open(args.flows, encoding="utf-8") as fh:
+        inflow = defaultdict(list)
+        for r in csv.DictReader(fh):
+            v = _f(r["newcomers"])
+            if v is not None and int(r["edition_index"]) > 0:
+                inflow[r["series_id"]].append(v)
+
+    rows = []
+    for sid, vet in series_vet.items():
+        g = growth.get(sid)
+        if not g:
+            continue
+        cl, ret = _f(g.get("closure")), _f(g.get("retention"))
+        if cl is None or ret is None:
+            continue
+        N = statistics.median(inflow[sid]) if inflow.get(sid) else 0
+        rows.append(dict(sid=sid, vet=vet, cl=cl, ret=ret, N=N,
+                         Nout=N * (1 - vet),
+                         dead=1 if g["status"] == "dead" else 0))
+
+    def typ(r):
+        if r["Nout"] >= 100:
+            return "megaphone"      # brand imports outsiders at scale
+        if r["vet"] <= 0.25:
+            return "island" if r["cl"] >= 0.90 else "dejima"
+        if r["cl"] <= 0.80:
+            return "theater"        # pool-fed, outside audience rates
+        return "hometown" if r["ret"] >= 0.114 else "waystation"
+
+    groups = defaultdict(list)
+    for r in rows:
+        groups[typ(r)].append(r)
+
+    print(f"venue typology over {len(rows)} series:")
+    for t in ("megaphone", "hometown", "theater", "dejima", "waystation", "island"):
+        g = groups[t]
+        print(f"  {t:<10} n={len(g):<4} stopped {statistics.mean(r['dead'] for r in g):.1%}  "
+              f"ret med {statistics.median(r['ret'] for r in g):.1%}  "
+              f"N_out med {statistics.median(r['Nout'] for r in g):.0f}")
+
+    print("\nretention median-split within type (stopped share lo vs hi):")
+    for t in ("megaphone", "hometown", "theater", "dejima", "waystation", "island"):
+        g = groups[t]
+        if len(g) < 14:
+            continue
+        rv = sorted(x["ret"] for x in g)
+        m = rv[len(rv) // 2]
+        lo = [x["dead"] for x in g if x["ret"] < m]
+        hi = [x["dead"] for x in g if x["ret"] >= m]
+        print(f"  {t:<10} {statistics.mean(lo):.1%} vs {statistics.mean(hi):.1%}")
+
+    print("\nnamed assignments (the tech-restriction contrast included):")
+    for frag in ("gmtk game jam", "brackeys", "gamedev tv", "game off", "kenney",
+                 "gamedev js", "bevy", "olc codejam", "godot wild", "zahranworrell::mini jam",
+                 "scorespace jam", "themed horror", "ebitengine", "autumn lisp",
+                 "touhou fan game"):
+        for r in rows:
+            if frag in r["sid"]:
+                print(f"  {r['sid'][:46]:<47} {typ(r):<10} vet {r['vet']:.0%} "
+                      f"cl {r['cl']:.2f} N_out {r['Nout']:.0f} ret {r['ret']:.1%}"
+                      f"{'  DEAD' if r['dead'] else ''}")
+                break
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["shape", "link", "horserace", "diaspora", "origins", "robust",
-                                    "coolness", "settlers", "personas", "composition"])
+                                    "coolness", "settlers", "personas", "composition", "typology"])
     ap.add_argument("--panel", default="data/panel.csv")
     ap.add_argument("--metrics", default="data/edition_metrics.csv")
     ap.add_argument("--growth", default="data/growth.csv")
@@ -1036,7 +1130,7 @@ def main(argv=None):
             "diaspora": cmd_diaspora, "origins": cmd_origins,
             "robust": cmd_robust, "coolness": cmd_coolness,
             "settlers": cmd_settlers, "personas": cmd_personas,
-            "composition": cmd_composition}[args.cmd](args)
+            "composition": cmd_composition, "typology": cmd_typology}[args.cmd](args)
 
 
 if __name__ == "__main__":

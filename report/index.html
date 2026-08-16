@@ -99,7 +99,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;bac
 
 <section>
   <h2>主張の一覧</h2>
-  <p class="read">本稿の主張は9つ。いずれも観察データの統制付き相関であり、因果に最も近い主張（#4）も作者固定効果による上界として読む。検定はすべて順列検定（5,000〜20,000回）。</p>
+  <p class="read">本稿の主張は10。いずれも観察データの統制付き相関であり、因果に最も近い主張（#4）も作者固定効果による上界として読む。検定はすべて順列検定（5,000〜20,000回）。</p>
   <div style="overflow-x:auto"><table class="claims">
     <thead><tr><th>#</th><th>主張</th><th>根拠</th><th>頑健性</th></tr></thead>
     <tbody>
@@ -112,6 +112,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;bac
       <tr><td>7</td><td>成長はどの指標からも予測できず、流入は到達範囲で決まる</td><td>成長: 13変数すべて有意なし。流入: ホスト到達範囲 ρ +0.317 (p=0.0002)</td><td>検出力80%で |ρ|≥0.20 は棄却可能</td></tr>
       <tr><td>8</td><td>「定住者」は浅く、深い関与はむしろ渡り鳥に宿る。シリーズの囲い込みは生存を守らない</td><td>複数回投稿者の25.3%が単一シリーズ専属だが、4回以上の深い関与は12.9%（渡り鳥は33.0%）。専属率と停止は無相関（ρ +0.03, p=0.77）</td><td>下界（標本内のみ観測）</td></tr>
       <tr><td>9</td><td>評価の供給は少数の働き手に集中し、「遊ぶ」は会場を移っても保たれる個人特性である</td><td>上位10%の作者が全評価の58.8%を供給。評価量順位の再現性は連続参加で ρ +0.42、別シリーズへ移っても +0.38</td><td>coolness 代理変数の限界を継承</td></tr>
+      <tr><td>10</td><td>会場は6類型に分かれ、型が基礎停止率と「定着が効くか」を決める</td><td>停止率はメガホン型7.1%〜孤島型55.6%。定着の上下は劇場・出島・孤島で停止率を3倍分けるが、メガホン・停留所ではほぼ分けない</td><td>閾値は丸い数字で事前固定（経験者25% / closure 0.9 / N_out 100）</td></tr>
     </tbody>
   </table></div>
 </section>
@@ -177,7 +178,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;bac
   </table></div>
   <p class="read">対抗仮説の筆頭は<strong>主催者のバーンアウト</strong>だ ― 死んだシリーズの50.8%は、主催者がその後どのジャムも開かなくなる「完全撤退」と同時に起きている。だがこれは独立な説明ではなかった。死を「主催者が完全撤退した死」と「主催者は他のジャムを続けた死（手放し）」に分けると、<strong>定着率が予測するのは主に撤退型の死</strong>（低定着 30.6% → 高定着 9.5%。手放し型は 30.6% → 20.6% と勾配が緩い）。誰も戻らない会場は、主催者の心も折る ― バーンアウトは低定着の帰結として分布している。</p>
   <p class="read">ただし文化が無意味なのではない。中央値の2×2で切ると、高定着の停止抑制効果は文化が厚い側で3倍大きい（−30.2pt vs −8.9pt）。<strong>文化は定着の増幅器であって代替物ではない</strong>。文化があっても定着がなければ ― 毎回律儀に評価し合う参加者の91%が翌回消える回転ドア（後述の ScoreSpace Jam）では ― 増幅するものがない。</p>
-  <p class="note">適用範囲の注意: この結果は itch の共有プールに接続された大多数（92%）の会場についての命題だ。圏外の共同体から人を連れてくる「孤島型」（8%、§9で詳述）では定着率が構造的に高く、高いまま死ぬ ― そこでは定着率は KPI にならない（§11 提言1）。</p>
+  <p class="note">適用範囲の注意: この結果は itch の共有プールに接続された大多数（92%）の会場についての命題だ。圏外の共同体から人を連れてくる「孤島型」（約1割、§9の六類型で詳述）では定着率が構造的に高く、高いまま死ぬ ― そこでは定着率は KPI にならない（§11 提言1）。</p>
   <details><summary>2×2 の数値</summary><div id="t-horse"></div></details>
 </section>
 
@@ -307,7 +308,28 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;bac
   <div style="overflow-x:auto"><div id="t-cases"></div></div>
   <p class="read"><strong>最大手 GMTK Game Jam は外向きルートの極端例だ。</strong>投稿1万件超の唯一のジャムで、closure 0.63 ― <strong>評価の37%が参加していない人から来る</strong>。他の6ケースはどれも 0.76〜0.98、つまり参加者どうしで閉じている。にもかかわらず内部の相互評価は cohort_ratio 1.00 でぴったり標準、p10 も7と特別ではない。<strong>外部観客がいることと、参加者が互いを遊ぶことは別の現象</strong>であり、§6 の作者A（1本も評価せず数十件受け取って消えた一発屋）が成立するのはこの「祭り」型だけだ。</p>
   <p class="read"><strong>内向きルートの対照ペアが Godot Wild Jam と Mini Jam。</strong>どちらも中規模（投稿中央値 69件 vs 78件）で超長寿（93回 vs 190回）だが、中身の密度は倍違う。月1回の Godot Wild は cohort_ratio 1.20・p10 8・<strong>新規率63%と全ケース最低（= 4割が常連）</strong>で、§6 の作者C（4年で8回通う地元民）が住む町だ。隔週の Mini Jam は同じ規模帯で cohort_ratio 0.95・p10 3 ― 回数で総到達を稼ぐが、1回あたりの相互評価は標準以下で、最不遇作品は3件しか評価されない。<strong>どちらも「続く」が、頻度で稼ぐ会場と密度で保つ会場は別の生き物</strong>で、開催間隔のトレードオフ（上図）をそのまま体現している。</p>
-  <p class="read">§4 で述べた ScoreSpace（文化があって止まった回転ドア ― 定住者1.3%）と Themed Horror（文化がなくて続くニッチ ― 無評価提出44.6%でも外部評価24%が回す）を合わせると、7ケースは<strong>「生存の型」が一つではない</strong>ことの実例集になっている。生きている会場に共通するのは水準ではなく、N か R のどちらかが回り続けていることだ。</p>
+  <p class="read">§4 で述べた ScoreSpace（文化があって止まった回転ドア ― 定住者1.3%）と Themed Horror（文化がなくて続くニッチ ― 無評価提出44.6%でも外部評価24%が回す）を合わせると、7ケースは<strong>「生存の型」が一つではない</strong>ことの実例集になっている。これを体系化する。</p>
+
+  <h2 style="font-size:20px;margin-top:8px">会場の六類型 ― 流入の出自 × 観客の開放 × 動員の規模</h2>
+  <p class="read">3つの測定可能な軸で187シリーズを機械的に分類する。<strong>新規の出自</strong>（itch ジャム経験者の割合）、<strong>観客の開放度</strong>（closure ― 参加者以外が評価するか）、そして<strong>圏外動員の絶対規模</strong>（N<sub>out</sub> = 毎回の新規 × itch 未経験率）。閾値は生存を見る前に丸い数字で固定した（経験者25%、closure 0.90/0.80、N<sub>out</sub> 100人）。</p>
+  <div style="overflow-x:auto"><table>
+    <thead><tr><th>型</th><th>定義</th><th>n</th><th>停止率</th><th>定着中央値</th><th>代表例</th></tr></thead>
+    <tbody>
+      <tr><td><strong>メガホン型</strong></td><td style="white-space:normal;text-align:left">毎回100人以上を圏外から動員するブランド</td><td>14</td><td><strong>7.1%</strong></td><td>12.6%</td><td style="white-space:normal;text-align:left">GMTK、Brackeys、GameDev.tv、GitHub Game Off、Kenney、GDevelop、GameDev.js</td></tr>
+      <tr><td><strong>地元型</strong></td><td style="white-space:normal;text-align:left">プール依存・閉鎖・高定着</td><td>33</td><td>39.4%</td><td>17.4%</td><td style="white-space:normal;text-align:left">Godot Wild、Dungeon Crawler Jam、LÖVE Jam</td></tr>
+      <tr><td><strong>劇場型</strong></td><td style="white-space:normal;text-align:left">プール依存だが外部観客が評価する（closure ≤0.8）</td><td>36</td><td>44.4%</td><td>9.5%</td><td style="white-space:normal;text-align:left">7DRL Challenge、BYOG（インド）、Themed Horror</td></tr>
+      <tr><td><strong>出島型</strong></td><td style="white-space:normal;text-align:left">圏外流入・小規模・観客に開いている</td><td>26</td><td>46.2%</td><td>20.0%</td><td style="white-space:normal;text-align:left">Bevy Jam（Rust）、OLC CodeJam、東方 Fan Game Jam、Ectocomp</td></tr>
+      <tr><td><strong>停留所型</strong></td><td style="white-space:normal;text-align:left">プール依存・閉鎖・低定着（最頻型）</td><td>60</td><td>53.3%</td><td>5.3%</td><td style="white-space:normal;text-align:left">Mini Jam、ScoreSpace、VimJam、GBJAM</td></tr>
+      <tr><td><strong>孤島型</strong></td><td style="white-space:normal;text-align:left">圏外流入・小規模・閉鎖</td><td>18</td><td><strong>55.6%</strong></td><td><strong>26.2%</strong></td><td style="white-space:normal;text-align:left">Ebitengine（Go）、Autumn Lisp、Ukrainian VN Jam、Game Zanga</td></tr>
+    </tbody>
+  </table></div>
+  <figure>
+    <div id="c-types"></div>
+    <figcaption>型ごとの停止率（左）と、型の内部で定着率の中央値で上下に割ったときの停止率（右）。生存の法則そのものが型で違う ― 劇場・出島・孤島では定着が3倍差を生み、メガホンと停留所ではほとんど分けない。</figcaption>
+  </figure>
+  <p class="read">読みどころは3つ。第一に、<strong>「YouTuber が人を募る」構造 ― メガホン型 ― はほとんど死なない</strong>（14例中1停止）。GMTK・Brackeys のような配信者、GitHub・Kenney・GDevelop のようなプラットフォームが該当し、定着率は8〜25%とバラバラなのに生存する。N が主催者の発信力に外生的に固定されているため、<strong>コミュニティの内部状態が寿命に影響しない</strong>唯一の型だ（小型のクリエイター会場 ― OLC CodeJam など ― は動員100人未満で出島型に入り、そこでは内部状態が効く）。</p>
+  <p class="read">第二に、<strong>同じ「技術縛り」でも型が割れる</strong>。GameDev.js（JavaScript）は経験者34%・N<sub>out</sub> 119人/回で<strong>メガホン型</strong> ― js13kGames を擁する主催の既存 JS コミュニティが圏外から動員し続け、しかも JS は itch の主要媒体なのでプールからも人が来る。Bevy Jam（Rust）は<strong>出島型</strong>、Ebitengine（Go）と Autumn Lisp は<strong>孤島型</strong>。縛りの有無ではなく、<strong>その技術の母集団が itch の中に住んでいるか、外の共同体か、そして主催が何人連れて来られるか</strong>が型を決める。§9 冒頭の「ニッチ縛りは流入を減らさない」（ρ −0.078）の内訳がこれだ ― 縛りはハンデではなく、母集団の位置を映す鏡にすぎない。</p>
+  <p class="read">第三に、<strong>定着率の意味が型で変わる</strong>。劇場・出島・孤島では定着の上下が停止率を3倍分ける（66.7% vs 22.2% など）が、最頻型の停留所（60シリーズ）では 56.7% vs 50.0% とほぼ分けない ― 渡り鳥の通過点は、内部の引き留めではなく回遊路の流行に運命を握られている。そして孤島は<strong>定着中央値26.2%と全型で最も高いのに、停止率55.6%と全型で最も死ぬ</strong>。§11 の提言1「まず型を確認」はこの表のことである。</p>
 
   <h2 style="font-size:20px;margin-top:8px">ケーススタディ: Ebitengine Game Jam ― 「衰退」を会計する</h2>
   <p class="read">枠組みの適用例として、投稿13〜22件・年1回・5回開催の零細ジャムを分解する。1作あたり評価数は5年で 15.1 → 6.5 と半減以下で、素朴に読めば「遊ばれなくなって衰退」に見える。同年・同規模比に直すと <strong>2.27 → 1.11</strong> ― 標準の2.3倍という例外的に熱心な初年度から、普通の水準への4年がかりの平均回帰であり、標準を下回ってはいない。</p>
@@ -329,7 +351,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;bac
     <figcaption>均衡規模を26人（約2倍）にするために必要な水準。継続率経路は観測された最高値を大きく超えるため事実上とれない。</figcaption>
   </figure>
   <p class="read">そして流入の出自を測ると、このジャムの初参加者のうち itch ジャム経験者は<strong>18.2%</strong> ― 388シリーズの中央値31%に対して最低水準で、流入のほぼ全てが itch の外（Go コミュニティ）から来ている。closure 0.97（外部観客ゼロ）と合わせると、この会場は itch の渡り鳥プールに接続されておらず、<strong>打ち手は「Go 界隈での到達範囲」以外に構造的に存在しない</strong>。文化の指標（cohort 1.56、p10 9、定着31%）はどれも最上位で、改善の余地がない ― 診断は「文化の問題ではなく接続の問題」で確定する。</p>
-  <p class="read">Ebitengine は一例にすぎない。この型 ― 新規の itch ジャム経験者が2割以下で、かつ評価が内部で閉じる（closure 0.9以上）「<strong>孤島型</strong>」― は、両方を測れる187シリーズ中<strong>15、全体の8.0%</strong>ある。並ぶのは Gamecodeur（仏語圏の学習コミュニティ）、Autumn Lisp Game Jam、Ukrainian Visual Novel Jam、Game Zanga（アラビア語圏）…と、<strong>言語・技術・アイデンティティの共同体が itch の外から人を連れてくる会場</strong>ばかりだ。孤島の定着率は構造的に高い ― 中央値24.1%、接続型の10.7%の倍以上。行き先が他にないからだ。<strong>そして高くても死ぬ。15島のうち7島（46.7%）はすでに停止 ― 接続型の44.8%と変わらない。定着率が倍あっても、停止率は1ポイントも下がらない。</strong>Gamecodeur は定着率33%（全体なら上位1%）のまま止まった。孤島の生死は定着ではなく、母体コミュニティ側のチャネルが太いままかどうかだけで決まる。</p>
+  <p class="read">Ebitengine は一例にすぎない。上の六類型でいう<strong>孤島型は187シリーズ中18、全体の約1割</strong>。並ぶのは Gamecodeur（仏語圏の学習コミュニティ）、Autumn Lisp Game Jam、Ukrainian Visual Novel Jam、Game Zanga（アラビア語圏）…と、<strong>言語・技術・アイデンティティの共同体が itch の外から人を連れてくる小さな会場</strong>ばかりだ。孤島の定着率は構造的に高い ― 中央値26.2%は全6型で最高、全体中央値11.4%の倍以上。行き先が他にないからだ。<strong>それでも停止率55.6%は全6型で最悪</strong> ― Gamecodeur は定着率33%（全体なら上位1%）のまま止まった。孤島の生死は定着ではなく、母体コミュニティ側のチャネルが太いままかどうかだけで決まる。ただし孤島どうしで比べれば定着の上下はやはり効く（下位で77.8%、上位で33.3%が停止）― <strong>定着率は「型の中で」読む指標</strong>なのだ。</p>
 </section>
 
 <section>
@@ -346,7 +368,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;bac
   <span class="verdict v-ok">§11 提言</span>
   <h2>主催者へ</h2>
   <p class="read"><strong>1. 見るべき数字は定着率 ― ただし、まず自分の会場の型を確認してから。</strong>大半の会場（itch の共有プールに接続された92%）では、参加者数でも1作あたり評価数でもなく、「前回の参加者のうち何%が戻ったか」が規模（n* = N/(1−R)）と寿命の両方を決める。中央値は13%、観測された最高は49% ― 20%を超えていれば上位だ。参加者数の落ち込みはまず恒等式で分解してほしい。減ったのは新規か、継続か、初回スパイクの剥落か ― 対処が全く違う。</p>
-  <p class="read"><strong>例外が孤島型（標本の8%）だ。</strong>言語・エンジン・アイデンティティの共同体が itch の外から人を連れてくる会場 ― Ebitengine（Go）、Autumn Lisp、Game Zanga（アラビア語圏）など ― では、定着率は構造的に高く（中央値24% vs 接続型11%）、そこに改善余地はもうない。<strong>孤島で定着率をKPIにすると「健康なのに縮む」を読み違える</strong> ― 実際、孤島の停止率は46.7%と接続型（44.8%）と同水準で、倍の定着率は延命に1ポイントも寄与していない。判定は2つの数字でできる: <strong>新規参加者のうち itch ジャム経験者が2割を切り、評価がほぼ内部で閉じている（closure 0.9以上）なら、あなたは孤島だ。見るべき数字は定着率ではなく、母体コミュニティでの到達 ― 毎回の新規流入数</strong>になる。</p>
+  <p class="read"><strong>例外が2つの型 ― 孤島型（約1割）とメガホン型 ― だ（型の全体像は§9の六類型）。</strong>言語・エンジン・アイデンティティの共同体が itch の外から人を連れてくる会場 ― Ebitengine（Go）、Autumn Lisp、Game Zanga（アラビア語圏）など ― では、定着率は構造的に高く（中央値26% vs 全体11%）、そこに改善余地はもうない。<strong>孤島で定着率をKPIにすると「健康なのに縮む」を読み違える</strong> ― 実際、孤島の定着中央値は全6型で最高なのに、停止率55.6%は全6型で最悪だ（型の中で比べる分には定着は効く）。逆にメガホン型 ― GMTK や Brackeys のように毎回100人以上を圏外から動員するブランド ― はほぼ死なず（停止7.1%）、定着率が8%でも25%でも寿命に影響しない。そちらの生命線は主催者の発信力だけだ。孤島の判定は2つの数字でできる: <strong>新規参加者のうち itch ジャム経験者が2割を切り、評価がほぼ内部で閉じている（closure 0.9以上）なら、あなたは孤島だ。見るべき数字は定着率ではなく、母体コミュニティでの到達 ― 毎回の新規流入数</strong>になる。</p>
   <p class="read"><strong>2. 施策の主語を「評価される側」から「評価する側」に移す。</strong>「全作品に評価を行き渡らせる」は健康なコミュニティのマーカーだが、それ自体は定着の装置ではない ― 底辺の評価を2件から5件にしても、底辺に沈んだ人の離脱率は変わらない。データが指す装置は逆側だ。<strong>同一人物が戻るかどうかを最も強く分けるのは、その回に他人の作品をどれだけ遊んだか</strong>（+16.7pt。遊ばれた量は与え手を固定するとゼロ）。だから設計目標は「全員が評価される」ではなく<strong>「全員が評価する側に回る」</strong> ― 提出直後に評価キューへ流す導線、最初の3本を遊ばせるオンボーディング、レビュー企画・実況への巻き込み。coolness キューは実際に機能している（遊んだ人は遊ばれる、ρ 最大0.66）ので、「まず遊ぼう」への誘導は受け手の不遇問題も同時に解く ― 無評価で終わる作品の85%は、評価しなかった29%の作者から出ている。</p>
   <p class="read"><strong>3. 流入は到達範囲の関数。</strong>テーマやニッチ縛りは流入を減らさない ― 遠慮なく尖らせていい。効くのは既存の観客（他ジャム・配信・コミュニティ）であり、開催間隔は総到達と1回規模のトレードオフにすぎない。閉じた常連コミュニティは定着の資産だが流入の負債でもある（ρ −0.212）― 新規が入る導線は意識的に開ける必要がある。</p>
   <p class="read"><strong>4. スケールは床を壊しに来る。</strong>規模が伸びると未評価作品はむしろ増える（12% → 32%）。急拡大の回は評価キューの設計（新規作品への割当、最低保証）を先に用意する。守れた例（GameDev.js: 12倍化で p10=12 維持）はある。</p>
@@ -1137,6 +1159,52 @@ function legend(host,items){
   table(document.getElementById("t-comp"),
     ["ジャム","作者数","一発屋","定住者","渡り鳥","高関与者(上位1/4)","無評価で提出"],
     data.map(d=>[d.name,d.n.toLocaleString(),d.one.toFixed(1)+"%",d.st.toFixed(1)+"%",d.mg.toFixed(1)+"%",d.heavy.toFixed(1)+"%",d.zero.toFixed(1)+"%"]));
+})();
+
+/* ---- 23. venue typology: stopped by type + within-type retention split ---- */
+(function(){
+  const host=document.getElementById("c-types");
+  const T=[
+    {name:"メガホン",n:14,dead:7.1,lo:14.3,hi:0.0},
+    {name:"地元",n:33,dead:39.4,lo:43.8,hi:35.3},
+    {name:"劇場",n:36,dead:44.4,lo:66.7,hi:22.2},
+    {name:"出島",n:26,dead:46.2,lo:69.2,hi:23.1},
+    {name:"停留所",n:60,dead:53.3,lo:56.7,hi:50.0},
+    {name:"孤島",n:18,dead:55.6,lo:77.8,hi:33.3}];
+  const W=880,H=70+T.length*46,mt=40,s=svg(host,W,H);
+  // left panel: stopped share
+  const ml=110,LW=380;
+  const X=v=>ml+v/80*(LW-ml);
+  const t1=el("text",{x:ml,y:12,class:"smt"});t1.textContent="型ごとの停止率";s.appendChild(t1);
+  [0,25,50,75].forEach(v=>{
+    s.appendChild(el("line",{x1:X(v),x2:X(v),y1:mt-8,y2:H-24,stroke:v===0?css("--axis"):css("--grid"),"stroke-width":v===0?1.5:1}));
+    const t=el("text",{x:X(v),y:mt-14,class:"ax","text-anchor":"middle"});t.textContent=v+"%";s.appendChild(t);
+  });
+  T.forEach((d,i)=>{
+    const y=mt+i*46;
+    const b=el("rect",{x:X(0),y,width:Math.max(2,X(d.dead)-X(0)),height:18,rx:4,fill:css("--s2"),
+      "fill-opacity":.35+.65*(d.dead/60)});
+    hover(b,`${d.name}型 (n=${d.n}) · 停止 ${d.dead}%`);s.appendChild(b);
+    const lb=el("text",{x:ml-12,y:y+13,class:"dlab","text-anchor":"end"});lb.textContent=d.name+" ("+d.n+")";s.appendChild(lb);
+    const vt=el("text",{x:X(d.dead)+7,y:y+13,class:"dlab"});vt.textContent=d.dead.toFixed(0)+"%";s.appendChild(vt);
+  });
+  // right panel: within-type retention split (dumbbell)
+  const rx=LW+140,RW=W-rx-60;
+  const RX=v=>rx+v/85*RW;
+  const t2=el("text",{x:rx,y:12,class:"smt"});t2.textContent="型の内部で: 定着 低↔高の停止率";s.appendChild(t2);
+  [0,40,80].forEach(v=>{
+    s.appendChild(el("line",{x1:RX(v),x2:RX(v),y1:mt-8,y2:H-24,stroke:v===0?css("--axis"):css("--grid"),"stroke-width":v===0?1.5:1}));
+    const t=el("text",{x:RX(v),y:mt-14,class:"ax","text-anchor":"middle"});t.textContent=v+"%";s.appendChild(t);
+  });
+  T.forEach((d,i)=>{
+    const y=mt+i*46+9;
+    s.appendChild(el("line",{x1:RX(d.hi),x2:RX(d.lo),y1:y,y2:y,stroke:css("--axis"),"stroke-width":2}));
+    const c1=el("circle",{cx:RX(d.lo),cy:y,r:6,fill:css("--s2")});
+    hover(c1,`${d.name}型 · 定着 下半分 · 停止 ${d.lo}%`);s.appendChild(c1);
+    const c2=el("circle",{cx:RX(d.hi),cy:y,r:6,fill:css("--s1")});
+    hover(c2,`${d.name}型 · 定着 上半分 · 停止 ${d.hi}%`);s.appendChild(c2);
+  });
+  const lg=el("text",{x:rx,y:H-6,class:"ax"});lg.textContent="● 赤 = 定着が型の中央値未満 · 青 = 以上";s.appendChild(lg);
 })();
 
 /* ---- 15. cadence trade-off ---- */
