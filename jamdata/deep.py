@@ -1,0 +1,511 @@
+"""Second-pass analyses: what the first pass left unexamined.
+
+The first pass established four facts: the within-author attention effect is
+real (+5.2pt), dying series sit at a lower rating level from the start, no
+metric predicts growth, and survival splits by mutual-rating culture. This
+module interrogates the joints between those facts:
+
+  shape      -- is the attention effect a punishment at the bottom or a
+                reward at the top? (quintile dummies in the author FE)
+  link       -- does an edition's floor (zero_share, p10) predict its own
+                retention into the next edition, within-series?
+  horserace  -- retention vs cohort_ratio as survival predictors: partial
+                rank correlations and a 2x2 stratification
+  diaspora   -- when a series dies, do its authors leave the ecosystem or
+                just this venue?
+  origins    -- what share of each series' newcomers are already active in
+                other sampled jams?
+
+    python3 -m jamdata.deep shape
+    python3 -m jamdata.deep link
+    python3 -m jamdata.deep horserace
+    python3 -m jamdata.deep diaspora
+    python3 -m jamdata.deep origins
+
+All frames exclude jams without participant voting (`has_voting`), where
+rating_count is structurally zero. Coverage caveats: `diaspora` and
+`origins` can only see the sampled jams, so every cross-series rate they
+print is a lower bound.
+"""
+
+import argparse
+import bisect
+import csv
+import datetime as dt
+import math
+import random
+import statistics
+import sys
+from collections import defaultdict
+
+csv.field_size_limit(10**9)
+
+
+def _f(x):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+def parse_ts(s):
+    for fmt in ("%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%d %H:%M:%S"):
+        try:
+            return dt.datetime.strptime(s, fmt).replace(tzinfo=dt.timezone.utc)
+        except (ValueError, TypeError):
+            continue
+    return None
+
+
+def spearman(xs, ys):
+    def rank(v):
+        idx = sorted(range(len(v)), key=lambda i: v[i])
+        rk = [0.0] * len(v)
+        i = 0
+        while i < len(idx):
+            j = i
+            while j + 1 < len(idx) and v[idx[j + 1]] == v[idx[i]]:
+                j += 1
+            for k in range(i, j + 1):
+                rk[idx[k]] = (i + j) / 2 + 1
+            i = j + 1
+        return rk
+
+    ra, rb = rank(xs), rank(ys)
+    ma, mb = statistics.mean(ra), statistics.mean(rb)
+    num = sum((a - ma) * (b - mb) for a, b in zip(ra, rb))
+    da = math.sqrt(sum((a - ma) ** 2 for a in ra))
+    db = math.sqrt(sum((b - mb) ** 2 for b in rb))
+    return num / (da * db) if da and db else float("nan")
+
+
+def load_panel(panel_path, metrics_path):
+    em = {}
+    with open(metrics_path, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            em[r["jam_id"]] = r
+    with open(panel_path, encoding="utf-8") as fh:
+        panel = [r for r in csv.DictReader(fh)
+                 if em.get(r["jam_id"], {}).get("has_voting") == "1"]
+    return panel, em
+
+
+def jam_percentiles(panel):
+    by_jam = defaultdict(list)
+    for r in panel:
+        rc = _f(r["rating_count"])
+        if rc is not None:
+            by_jam[r["jam_id"]].append(rc)
+    srt = {j: sorted(v) for j, v in by_jam.items()}
+
+    def pctile(jid, v, min_n=8):
+        s = srt.get(jid, ())
+        if len(s) < min_n:
+            return None
+        lo = bisect.bisect_left(s, v)
+        hi = bisect.bisect_right(s, v)
+        return ((lo + hi) / 2) / len(s)
+
+    return pctile
+
+
+def two_var_within(obs):
+    """Within-author OLS of y on (x, z); obs = (author, x, y, z)."""
+    by_a = defaultdict(list)
+    for aid, x, y, z in obs:
+        by_a[aid].append((x, y, z))
+    sxx = sxz = szz = sxy = szy = 0.0
+    used = 0
+    for rows in by_a.values():
+        if len(rows) < 2:
+            continue
+        mx = statistics.mean(r[0] for r in rows)
+        my = statistics.mean(r[1] for r in rows)
+        mz = statistics.mean(r[2] for r in rows)
+        for x, y, z in rows:
+            dx, dy, dz = x - mx, y - my, z - mz
+            sxx += dx * dx
+            sxz += dx * dz
+            szz += dz * dz
+            sxy += dx * dy
+            szy += dz * dy
+            used += 1
+    det = sxx * szz - sxz * sxz
+    if det == 0:
+        return float("nan"), float("nan"), used
+    return (sxy * szz - szy * sxz) / det, (szy * sxx - sxy * sxz) / det, used
+
+
+# ---------------------------------------------------------------- shape
+
+def cmd_shape(args):
+    panel, _ = load_panel(args.panel, args.metrics)
+    pctile = jam_percentiles(panel)
+
+    obs = []
+    for r in panel:
+        rc = _f(r["rating_count"])
+        if rc is None:
+            continue
+        p = pctile(r["jam_id"], rc, min_n=5)
+        if p is None:
+            continue
+        obs.append((r["author_id"],
+                    1.0 if p < 0.2 else 0.0,
+                    float(r["returned_next"]),
+                    1.0 if p >= 0.8 else 0.0))
+
+    b_bot, b_top, used = two_var_within(obs)
+    print(f"within-author FE, quintile dummies vs the middle 60% (n={used}):")
+    print(f"  bottom quintile: {b_bot:+.1%}")
+    print(f"  top quintile:    {b_top:+.1%}")
+
+    rng = random.Random(1)
+    by_a = defaultdict(list)
+    for aid, x, y, z in obs:
+        by_a[aid].append((x, y, z))
+    authors = [a for a, v in by_a.items() if len(v) >= 2]
+    ests = []
+    for i in range(args.n_boot):
+        sample = []
+        for k in range(len(authors)):
+            a = authors[rng.randrange(len(authors))]
+            for x, y, z in by_a[a]:
+                sample.append((f"{a}#{k}", x, y, z))
+        e1, e2, _ = two_var_within(sample)
+        ests.append((e1, e2))
+    b = sorted(e[0] for e in ests)
+    t = sorted(e[1] for e in ests)
+    lo, hi = int(0.025 * len(b)), int(0.975 * len(b))
+    print(f"  95% CI (author-clustered bootstrap, {args.n_boot} draws):")
+    print(f"    bottom {b[lo]:+.1%} .. {b[hi]:+.1%}    top {t[lo]:+.1%} .. {t[hi]:+.1%}")
+    print("\nIf the mechanism were neglect pushing people out, the bottom dummy")
+    print("would carry the effect. If it is celebration pulling people back,")
+    print("the top dummy carries it.")
+
+
+# ----------------------------------------------------------------- link
+
+def cmd_link(args):
+    panel, em = load_panel(args.panel, args.metrics)
+
+    ed = defaultdict(lambda: [0, 0])
+    for r in panel:
+        ed[(r["series_id"], r["jam_id"])][0] += int(r["returned_next"])
+        ed[(r["series_id"], r["jam_id"])][1] += 1
+
+    rows = []
+    for (sid, jid), (s, n) in ed.items():
+        if n < 8:
+            continue
+        m = em.get(jid)
+        if not m:
+            continue
+        vals = [_f(m[k]) for k in ("zero_share", "p10", "cohort_ratio", "gini", "n_entries")]
+        if None in vals:
+            continue
+        zs, p10, cr, gini, ne = vals
+        rows.append((sid, s / n, zs, p10, cr, gini, math.log(ne)))
+
+    print(f"editions with >=8 panel authors: {len(rows)}\n")
+    ret = [r[1] for r in rows]
+    print("pooled spearman, edition retention ~ metric:")
+    for name, i in [("zero_share", 2), ("p10", 3), ("cohort_ratio", 4), ("gini", 5), ("log_n", 6)]:
+        print(f"  {name:>12}: rho={spearman([r[i] for r in rows], ret):+.3f}")
+
+    def fe_slope(rows, xi):
+        by_s = defaultdict(list)
+        for r in rows:
+            by_s[r[0]].append((r[xi], r[1]))
+        num = den = 0.0
+        for obs in by_s.values():
+            if len(obs) < 2:
+                continue
+            mx = statistics.mean(o[0] for o in obs)
+            my = statistics.mean(o[1] for o in obs)
+            for x, y in obs:
+                num += (x - mx) * (y - my)
+                den += (x - mx) ** 2
+        return num / den if den else float("nan")
+
+    print("\nseries-FE slope (same metric, within series) + permutation p:")
+    rng = random.Random(3)
+    by_s = defaultdict(list)
+    for r in rows:
+        by_s[r[0]].append(list(r))
+    for name, xi in [("zero_share", 2), ("cohort_ratio", 4), ("gini", 5)]:
+        obs_slope = fe_slope(rows, xi)
+        cnt = 0
+        for _ in range(args.n_perm):
+            shuffled = []
+            for obs in by_s.values():
+                xs = [o[xi] for o in obs]
+                rng.shuffle(xs)
+                for o, x in zip(obs, xs):
+                    o2 = list(o)
+                    o2[xi] = x
+                    shuffled.append(o2)
+            if abs(fe_slope(shuffled, xi)) >= abs(obs_slope):
+                cnt += 1
+        print(f"  {name:>12}: slope={obs_slope:+.3f}  p={(cnt + 1) / (args.n_perm + 1):.4f}")
+
+    # gini is the one metric that survives; check it is not just size moving
+    # within the series (gini rises mechanically with n).
+    def fe_two(rows):
+        by = defaultdict(list)
+        for r in rows:
+            by[r[0]].append((r[5], r[1], r[6]))  # gini, retention, log_n
+        sxx = sxz = szz = sxy = szy = 0.0
+        for obs in by.values():
+            if len(obs) < 2:
+                continue
+            mx = statistics.mean(o[0] for o in obs)
+            my = statistics.mean(o[1] for o in obs)
+            mz = statistics.mean(o[2] for o in obs)
+            for x, y, z in obs:
+                dx, dy, dz = x - mx, y - my, z - mz
+                sxx += dx * dx
+                sxz += dx * dz
+                szz += dz * dz
+                sxy += dx * dy
+                szy += dz * dy
+        det = sxx * szz - sxz * sxz
+        return (sxy * szz - szy * sxz) / det if det else 0.0
+
+    obs_slope = fe_two(rows)
+    cnt = 0
+    for _ in range(args.n_perm):
+        shuffled = []
+        for obs in by_s.values():
+            gs = [o[5] for o in obs]
+            rng.shuffle(gs)
+            for o, g_ in zip(obs, gs):
+                o2 = list(o)
+                o2[5] = g_
+                shuffled.append(o2)
+        if abs(fe_two(shuffled)) >= abs(obs_slope):
+            cnt += 1
+    print(f"  gini with log_n held fixed: slope={obs_slope:+.3f}  "
+          f"p={(cnt + 1) / (args.n_perm + 1):.4f}")
+
+    print("\nPooled correlations that vanish under series FE are between-series")
+    print("sorting -- a trait again, not a trajectory. The exception is gini:")
+    print("editions where attention concentrated more than the series' own norm")
+    print("retained fewer authors, and size does not explain it away.")
+
+
+# ------------------------------------------------------------ horserace
+
+def cmd_horserace(args):
+    with open(args.growth, encoding="utf-8") as fh:
+        growth = {r["series_id"]: r for r in csv.DictReader(fh)}
+    with open(args.flows, encoding="utf-8") as fh:
+        flows = list(csv.DictReader(fh))
+
+    rr = []
+    for sid, g in growth.items():
+        r_, c_ = _f(g.get("retention")), _f(g.get("cohort_ratio"))
+        if r_ is not None and c_ is not None:
+            rr.append((sid, r_, c_, 1 if g["status"] == "dead" else 0))
+
+    dead = [x[3] for x in rr]
+    r_ret = spearman([x[1] for x in rr], dead)
+    r_cr = spearman([x[2] for x in rr], dead)
+    r_rc = spearman([x[1] for x in rr], [x[2] for x in rr])
+    pr_ret = (r_ret - r_cr * r_rc) / math.sqrt((1 - r_cr**2) * (1 - r_rc**2))
+    pr_cr = (r_cr - r_ret * r_rc) / math.sqrt((1 - r_ret**2) * (1 - r_rc**2))
+    print(f"n={len(rr)} series with both retention and cohort_ratio")
+    print(f"  spearman  dead~retention {r_ret:+.3f}   dead~cohort_ratio {r_cr:+.3f}")
+    print(f"  partial   dead~retention|cr {pr_ret:+.3f}   dead~cohort_ratio|ret {pr_cr:+.3f}")
+
+    def partial(which, dead):
+        a = spearman([x[1] for x in rr], dead)
+        b = spearman([x[2] for x in rr], dead)
+        c = r_rc
+        if which == "ret":
+            return (a - b * c) / math.sqrt((1 - b**2) * (1 - c**2))
+        return (b - a * c) / math.sqrt((1 - a**2) * (1 - c**2))
+
+    rng = random.Random(11)
+    d2 = list(dead)
+    for which, obs in [("ret", pr_ret), ("cr", pr_cr)]:
+        cnt = 0
+        for _ in range(args.n_perm):
+            rng.shuffle(d2)
+            if abs(partial(which, d2)) >= abs(obs):
+                cnt += 1
+        print(f"  perm p, partial {which}: {(cnt + 1) / (args.n_perm + 1):.4f}")
+
+    rv = sorted(x[1] for x in rr)
+    cv = sorted(x[2] for x in rr)
+    rm, cm = rv[len(rv) // 2], cv[len(cv) // 2]
+    cells = defaultdict(list)
+    for _, r_, c_, d in rr:
+        cells[(int(r_ >= rm), int(c_ >= cm))].append(d)
+    print(f"\n2x2 at median splits (retention {rm:.3f}, cohort_ratio {cm:.3f}):")
+    for (hr, hc), v in sorted(cells.items()):
+        print(f"  ret={'hi' if hr else 'lo'} cr={'hi' if hc else 'lo'}: "
+              f"stopped {statistics.mean(v):.1%} (n={len(v)})")
+
+    # reverse-causation check: early-half retention only
+    by_s = defaultdict(list)
+    for r in flows:
+        v = _f(r["retention_rate"])
+        if v is not None:
+            by_s[r["series_id"]].append((int(r["edition_index"]), v))
+    early = {}
+    for sid, vals in by_s.items():
+        vals.sort()
+        if len(vals) >= 2:
+            early[sid] = statistics.median(v for _, v in vals[: max(1, len(vals) // 2)])
+    sub = [(sid, early[sid], growth[sid]["status"]) for sid in early if sid in growth]
+    ev = sorted(x[1] for x in sub)
+    q1, q2 = ev[len(ev) // 3], ev[2 * len(ev) // 3]
+    print(f"\nstopped share by EARLY-half retention tercile (cuts {q1:.3f}/{q2:.3f}):")
+    groups = defaultdict(list)
+    for sid, v, st in sub:
+        groups[0 if v < q1 else (1 if v < q2 else 2)].append(1 if st == "dead" else 0)
+    for t, lbl in [(0, "low"), (1, "mid"), (2, "high")]:
+        print(f"  {lbl:>4}: {statistics.mean(groups[t]):.1%} (n={len(groups[t])})")
+
+
+# ------------------------------------------------------------- diaspora
+
+def load_ecosystem(args):
+    slug_to_id = {}
+    with open(args.jam_pages, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            if r["jam_id"]:
+                slug_to_id[r["slug"]] = r["jam_id"]
+    editions = []
+    with open(args.editions, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            jid = slug_to_id.get(r["slug"])
+            t = parse_ts(r["ended_at"])
+            if jid and t:
+                editions.append((r["series_id"], int(r["edition_index"]), jid, t))
+    jam_series = {e[2]: e[0] for e in editions}
+    jam_time = {e[2]: e[3] for e in editions}
+    author_hist = defaultdict(list)
+    jam_authors = defaultdict(set)
+    with open(args.entries, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            aid, jid = r["author_id"], r["jam_id"]
+            if not aid or jid not in jam_time:
+                continue
+            author_hist[aid].append((jam_time[jid], jid))
+            jam_authors[jid].add(aid)
+    for v in author_hist.values():
+        v.sort()
+    by_series = defaultdict(list)
+    for e in editions:
+        by_series[e[0]].append(e)
+    for v in by_series.values():
+        v.sort(key=lambda e: e[1])
+    with open(args.growth, encoding="utf-8") as fh:
+        growth = {r["series_id"]: r for r in csv.DictReader(fh)}
+    return by_series, jam_series, jam_authors, author_hist, growth
+
+
+def cmd_diaspora(args):
+    by_series, jam_series, jam_authors, author_hist, growth = load_ecosystem(args)
+
+    def moved_on(aid, t, sid):
+        return any(j for tt, j in author_hist[aid] if tt > t and jam_series.get(j) != sid)
+
+    rows_dead, rows_alive = [], []
+    for sid, eds in by_series.items():
+        g = growth.get(sid)
+        if not g:
+            continue
+        if g["status"] == "dead":
+            _, _, jid, t = eds[-1]
+            if t.year > args.max_year or jid not in jam_authors:
+                continue
+            for aid in jam_authors[jid]:
+                rows_dead.append(int(moved_on(aid, t, sid)))
+        else:
+            for _, _, jid, t in eds[:-1]:
+                if t.year > args.max_year or jid not in jam_authors:
+                    continue
+                for aid in jam_authors[jid]:
+                    rows_alive.append(int(moved_on(aid, t, sid)))
+
+    print(f"share later appearing in a DIFFERENT sampled series (editions <= {args.max_year}):")
+    print(f"  authors of a dead series' final edition: {statistics.mean(rows_dead):.1%} (n={len(rows_dead)})")
+    print(f"  authors of continuing series' editions:  {statistics.mean(rows_alive):.1%} (n={len(rows_alive)})")
+    print("\nBoth are lower bounds -- only sampled jams are visible. A dead jam's")
+    print("authors keep jamming at least as much as anyone; the venue dies, the")
+    print("people do not.")
+
+
+# -------------------------------------------------------------- origins
+
+def cmd_origins(args):
+    by_series, jam_series, jam_authors, author_hist, growth = load_ecosystem(args)
+
+    series_vet = {}
+    for sid, eds in by_series.items():
+        seen = set()
+        vets = tot = 0
+        for _, _, jid, t in eds:
+            aus = jam_authors.get(jid, set())
+            for aid in aus - seen:
+                tot += 1
+                vets += any(j for tt, j in author_hist[aid]
+                            if tt < t and jam_series.get(j) != sid)
+            seen |= aus
+        if tot >= 20:
+            series_vet[sid] = (vets / tot, tot)
+
+    vals = sorted(v for v, _ in series_vet.values())
+    print(f"series with >=20 newcomers: {len(series_vet)}")
+    print(f"veteran share of newcomers (lower bound): median {vals[len(vals) // 2]:.1%}, "
+          f"p10 {vals[len(vals) // 10]:.1%}, p90 {vals[9 * len(vals) // 10]:.1%}")
+
+    if args.series:
+        for sid, (v, n) in sorted(series_vet.items()):
+            if args.series.lower() in sid.lower():
+                print(f"  {sid}: {v:.1%} (n={n})")
+
+    xs, dead = [], []
+    for sid, (v, _) in series_vet.items():
+        g = growth.get(sid)
+        if g:
+            xs.append(v)
+            dead.append(1 if g["status"] == "dead" else 0)
+    rho = spearman(xs, dead)
+    rng = random.Random(13)
+    d2 = list(dead)
+    cnt = 0
+    for _ in range(args.n_perm):
+        rng.shuffle(d2)
+        if abs(spearman(xs, d2)) >= abs(rho):
+            cnt += 1
+    print(f"veteran share ~ stopped: rho={rho:+.3f} p={(cnt + 1) / (args.n_perm + 1):.4f} (n={len(xs)})")
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=["shape", "link", "horserace", "diaspora", "origins"])
+    ap.add_argument("--panel", default="data/panel.csv")
+    ap.add_argument("--metrics", default="data/edition_metrics.csv")
+    ap.add_argument("--growth", default="data/growth.csv")
+    ap.add_argument("--flows", default="data/flows.csv")
+    ap.add_argument("--editions", default="data/editions.csv")
+    ap.add_argument("--jam-pages", default="data/jam_pages.csv")
+    ap.add_argument("--entries", default="data/entries.csv")
+    ap.add_argument("--n-boot", type=int, default=200)
+    ap.add_argument("--n-perm", type=int, default=5000)
+    ap.add_argument("--max-year", type=int, default=2024,
+                    help="diaspora: ignore editions after this year (right censoring)")
+    ap.add_argument("--series", default="",
+                    help="origins: print veteran share for series matching this substring")
+    args = ap.parse_args(argv)
+    return {"shape": cmd_shape, "link": cmd_link, "horserace": cmd_horserace,
+            "diaspora": cmd_diaspora, "origins": cmd_origins}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

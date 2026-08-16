@@ -272,11 +272,59 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;bac
 </section>
 
 <section>
+  <span class="verdict v-no">第2パス · 仮説を読み替え</span>
+  <h2>効果の正体は「無視の罰」ではなく「称賛の報酬」</h2>
+  <p class="read">+5.2pt の効果は分布のどこで発生しているのか。仮説の言い分（遊ばれない → 去る）なら底辺で発生しているはずだ。作者固定効果に五分位ダミーを入れて形を見ると、<strong>底辺に沈んだ年に去りやすくなる効果は検出できない（−0.5pt、CI が0をまたぐ）。効果はほぼすべて上位側にある（+2.7pt）</strong>。去るのがデフォルト — 全体の85%は次回出ない — で、無視は現状維持、称賛だけが人を引き戻す。</p>
+  <figure>
+    <div id="c-shape"></div>
+    <figcaption>作者固定効果（n=99,330行）。ジャム内評価数の底辺20%・上位20%に入った年の、同一人物の次回参加率の変化（中位60%比）。エラーバーは著者クラスタ・ブートストラップ95%CI。</figcaption>
+  </figure>
+  <p class="read">これで「文化は床を守る」の含意が崩れる。文化の厚さ三分位ごとに、ジャム内で底辺25%に沈んだ作者とそれ以外の定着率の比を取ると <strong>0.65 / 0.63 / 0.66 — 完全に不変</strong>だ。厚い文化は底辺が受け取る評価の絶対数を上げる（2.5件 → 8件）が、底辺に沈んだ人が去りやすい相対構造には手を触れていない。評価5件の底辺と評価2件の底辺は同じ確率で去る。効くのは<strong>ジャム内の相対的な位置</strong>で、位置は文化では変えられない ― 誰かは必ず底辺になる。</p>
+</section>
+
+<section>
+  <span class="verdict v-maybe">第2パス · 唯一の軌跡シグナル</span>
+  <h2>シリーズ内で効くのは水準ではなく配分</h2>
+  <p class="read">エディションの指標は、その回の参加者が次回戻る率を予測するか（1,810エディション）。プールでは全指標が「効く」ように見える。だがシリーズ内固定効果を張ると <strong>cohort_ratio の効果は文字通りゼロ</strong>になる ― 床→定着の経路はここでも「特性であって軌跡ではない」。<strong>唯一 gini だけが生き残る</strong>。注目がそのシリーズの普段より一極集中した回の次は、人が戻らない。</p>
+  <figure>
+    <div id="c-link"></div>
+    <figcaption>次回定着率への回帰係数。左がプールの順位相関、右が同一シリーズ内の固定効果（順列検定、シリーズ内シャッフル）。gini は規模（log n）を固定しても −0.109（p=0.0005）。</figcaption>
+  </figure>
+  <p class="read">報酬の読みと噛み合う。効果が上側にしかないなら、注目が少数に集中するほど<strong>報酬を受け取れる人数が減る</strong>。どれだけ遊び合うか（水準）はシリーズの性質で回ごとに動かないが、<strong>誰に集まるか（配分）は回ごとに動き、そして効く</strong>。</p>
+</section>
+
+<section>
+  <span class="verdict v-no">第2パス · 主結論を改訂</span>
+  <h2>生存を分けるのは文化ではなく定着</h2>
+  <p class="read">第1パスの主結論「文化の三分位で止まった割合が分かれる」を定着率と対戦させる（n=188）。三分位の分離は定着率の方が鋭く（61.3% → 30.2%）、partial 順位相関を取ると<strong>定着率は文化を統制しても生き残り（−0.218、p=0.004）、文化は定着率を統制するとほぼ消える（−0.052、p=0.47）</strong>。第1パスが「文化」と呼んだ分水嶺の実体は、大部分が「人が戻ってくるか」だった。</p>
+  <figure>
+    <div id="c-horse"></div>
+    <figcaption>左: 各変数の三分位ごとの停止率。右: 停止との partial 順位相関（他方を統制）。塗りつぶし = p&lt;0.05。</figcaption>
+  </figure>
+  <p class="read">逆因果ではない。シリーズ<strong>前半だけ</strong>の定着率で切っても 62.7% / 50.0% / 30.9%（p=0.0004）― 末期の崩壊を測り込んでいるのではなく、最初から戻らないジャムが止まる。規模帯の内部でも保たれる。</p>
+  <p class="read">ただし文化が無意味なのではない。中央値の2×2で切ると、高定着の効果は文化が厚い側で3倍大きい（−30.2pt vs −8.9pt）。<strong>文化は定着の増幅器であって代替物ではない。</strong>ScoreSpace の謎 ― 文化があって止まった ― はこれで解ける。毎回律儀に評価し合う91%が翌回消える回転ドアでは、文化に増幅するものがない。</p>
+  <details><summary>2×2 の数値</summary><div id="t-horse"></div></details>
+</section>
+
+<section>
+  <span class="verdict v-ok">第2パス · 発見</span>
+  <h2>ジャムが死んでも、人は死なない</h2>
+  <p class="read">死んだシリーズの最終回に参加していた作者を追跡すると（2024年以前、標本内のみ観測なのですべて下界）、<strong>その後別のシリーズに現れる率は48.2% ― 継続中シリーズの参加者（38.3%）より高い</strong>。2回以上参加していた常連ですら47.3%が他所に現れる。ジャムの死は参加者の引退ではなく<strong>会場の閉鎖</strong>で、人は共有プールに戻っていくだけだ。</p>
+  <figure>
+    <div id="c-diaspora"></div>
+    <figcaption>「その後、別の標本内シリーズに投稿したか」の割合。死んだ側が高いのは、死ぬジャムほど渡り鳥 ― 他に行き場を持つ人 ― で構成されていたことを示唆する。</figcaption>
+  </figure>
+  <p class="read">死の問いはここで反転する。「なぜ人が去ったのか」ではなく<strong>「渡り鳥しか来ないジャムと、定住者を作れるジャムの違いは何か」</strong>。</p>
+  <p class="read">流入の出自も測れる。各シリーズの初参加者のうち itch ジャム経験者（標本内の別ジャムに出た形跡がある人）の割合は中央値31%。<strong>Ebitengine は18.2%と最低水準</strong>で、流入のほぼ全てが itch ジャム圏外 ― Go コミュニティ ― から来ている。closure 0.97 と合わせると、このジャムは itch の共有プールに接続されておらず、流入を増やす手段が「Go 界隈での告知」以外に構造的に存在しない。なお経験者割合そのものは生存を予測しない（ρ = −0.07、p = 0.33）。どこから来るかは重要ではない。<strong>来た人が定住するか</strong>だけが重要だ。</p>
+</section>
+
+<section>
   <h2>結論</h2>
-  <p class="read">仮説の<strong>メカニズムは本物</strong>だった。遊ばれることは、同一人物の中で次回参加を4〜5pt 押し上げる。しかし<strong>それがジャムの死に集計されていく経路は確認できなかった</strong>。</p>
+  <p class="read">仮説の<strong>メカニズムは本物</strong>だった。遊ばれることは、同一人物の中で次回参加を4〜5pt 押し上げる。ただしその形は非対称で、<strong>無視の罰ではなく称賛の報酬</strong>（底辺 −0.5pt n.s. / 上位 +2.7pt）だ。そして<strong>それがジャムの死に集計されていく経路は確認できなかった</strong>。</p>
   <p class="read">死んだシリーズの<strong>50.8%は主催者の完全撤退と同時</strong>に起きている（その後どのジャムも開催せず、最終開催から中央値756日の沈黙）。そもそも<strong>92.6%のシリーズは3回目に到達しない</strong> — itch における最頻の「死」は衰退ではなく、最初から反復する気のない単発だ。</p>
-  <p class="read">最も整合的な読みは、「遊ばれなくなったから死んだ」ではなく <strong>「相互に遊び合う文化を持つかどうかがコミュニティの固定的な性質としてあり、それが薄いジャムが続かない」</strong>。そして文化が守っているのは平均ではなく<strong>分布の床</strong> ― 誰にも触られない作品を出さないことだ。</p>
-  <p class="read">ただし文化は継続の十分条件でも必要条件でもない。ScoreSpace は文化があって止まり、Themed Horror は文化がなくて続いている。個人が注目に反応するのは事実だが、それはジャムの寿命を決める主要因ではない。</p>
+  <p class="read">第1パスの読みは「相互に遊び合う文化という固定的な性質」だった。第2パスはそれを一段掘った。<strong>生存を統計的に担うのは定着率</strong>で、文化の生存効果は定着で層別するとほぼ消える（partial ρ −0.05 vs −0.22）。文化は定着の増幅器であって代替物ではない。床（p10）は因果のチャネルではなく、健康なコミュニティの<strong>マーカー</strong>だった。</p>
+  <p class="read">そしてジャムが死んでも、人は死なない。最終回参加者の48%は他のシリーズに現れ続ける。ジャムは渡り鳥の共有プールの上に立つ会場で、死とは人の消滅ではなく、<strong>渡り鳥を定住者に変えられなかった会場の閉鎖</strong>だ。ScoreSpace は文化があって止まり（定住者ゼロの回転ドア）、Themed Horror は文化がなくて続いている（外から人が来続ける）。</p>
+  <p class="read">主催者への含意はこうなる。「全作品に評価を行き渡らせる」は床のマーカーを改善するが、それ自体は定着を作らない。データが指すのは<strong>称賛の総量と配分</strong> ― 多くの参加者が「自分の普段以上に見てもらえた」と感じて帰る回を作ること（シリーズ内で唯一効いた指標は注目の gini だった）― と、渡り鳥を定住者に変える仕掛けだ。それが何かは、このデータの外にある。</p>
   <p class="read">そして規模そのものは、継続率と新規流入という2つの流れで決まる（n* = N/(1−R)、152シリーズで誤差中央値9%）。<strong>規模は床を守らない</strong>。大きいジャムほど1人あたりの評価本数は増えるのに、最不遇作品が受け取る量は変わらず、放置される作品はむしろ増える。「遊ばれないジャム」があるのではなく、<strong>どの規模のジャムにも遊ばれない何割かがいて、その割合を決めているのは規模ではなく文化の方だ</strong>。</p>
 </section>
 
@@ -821,6 +869,139 @@ function legend(host,items){
   });
   const n=el("text",{x:W-mr,y:H-2,class:"ax","text-anchor":"end"});
   n.textContent=`${I.n}シリーズ・塗りつぶし = p<0.05`;s.appendChild(n);
+})();
+
+/* ---- 16. shape of the attention effect (second pass) ---- */
+(function(){
+  const host=document.getElementById("c-shape");
+  const W=880,H=210,ml=170,mr=230,mt=30,s=svg(host,W,H);
+  const rows=[
+    {t:"底辺20%に沈んだ年",v:-0.5,lo:-1.4,hi:0.5,sig:false},
+    {t:"上位20%に入った年",v:2.7,lo:1.9,hi:3.5,sig:true}];
+  const X=v=>ml+(v+2)/6*(W-ml-mr);
+  [-2,-1,0,1,2,3,4].forEach(v=>{
+    s.appendChild(el("line",{x1:X(v),x2:X(v),y1:mt-8,y2:H-24,
+      stroke:v===0?css("--axis"):css("--grid"),"stroke-width":v===0?1.5:1}));
+    const t=el("text",{x:X(v),y:mt-16,class:"ax","text-anchor":"middle"});
+    t.textContent=(v>0?"+":"")+v+"pt";s.appendChild(t);
+  });
+  rows.forEach((r,i)=>{
+    const y=mt+14+i*64, c=r.v>0?css("--s3"):css("--s2");
+    const x0=Math.min(X(0),X(r.v)), w=Math.abs(X(r.v)-X(0));
+    const b=el("rect",{x:x0,y,width:Math.max(2,w),height:20,rx:4,fill:c,"fill-opacity":r.sig?1:.3});
+    hover(b,`${r.t} · ${r.v>0?"+":""}${r.v}pt [${r.lo}, +${r.hi}]`);s.appendChild(b);
+    s.appendChild(el("line",{x1:X(r.lo),x2:X(r.hi),y1:y+10,y2:y+10,stroke:css("--ink"),"stroke-width":1.5}));
+    [r.lo,r.hi].forEach(e=>s.appendChild(el("line",{x1:X(e),x2:X(e),y1:y+4,y2:y+16,stroke:css("--ink"),"stroke-width":1.5})));
+    const lb=el("text",{x:ml-14,y:y+14,class:"dlab","text-anchor":"end"});lb.textContent=r.t;s.appendChild(lb);
+    const vt=el("text",{x:X(r.hi)+10,y:y+14,class:"dlab"});
+    vt.textContent=(r.v>0?"+":"")+r.v.toFixed(1)+"pt"+(r.sig?"":"（有意なし）");s.appendChild(vt);
+  });
+  const n=el("text",{x:W-16,y:H-4,class:"ax","text-anchor":"end"});
+  n.textContent="同一人物の次回参加率の変化・中位60%比";s.appendChild(n);
+})();
+
+/* ---- 17. pooled vs within-series slopes on next retention ---- */
+(function(){
+  const host=document.getElementById("c-link");
+  const W=880,PW=400,GAP=40,H=230,ml=150,mt=34;
+  const s=svg(host,W,H);
+  const panels=[
+    {t:"プール（シリーズ間を含む）",rows:[
+      {t:"cohort_ratio",v:0.211,sig:true},{t:"zero_share",v:-0.084,sig:true},{t:"gini",v:-0.350,sig:true}],max:0.4,fmt:v=>(v>0?"+":"")+v.toFixed(2)},
+    {t:"同一シリーズ内（固定効果）",rows:[
+      {t:"cohort_ratio",v:0.001,sig:false},{t:"zero_share",v:-0.081,sig:false},{t:"gini",v:-0.172,sig:true}],max:0.4,fmt:v=>(v>0?"+":"")+v.toFixed(2)}];
+  panels.forEach((pan,pi)=>{
+    const ox=pi*(PW+GAP);
+    const X=v=>ox+ml+(v+pan.max)/(2*pan.max)*(PW-ml-10);
+    const ttl=el("text",{x:ox+ml,y:12,class:"smt"});ttl.textContent=pan.t;s.appendChild(ttl);
+    [-0.4,-0.2,0,0.2,0.4].forEach(v=>{
+      s.appendChild(el("line",{x1:X(v),x2:X(v),y1:mt,y2:H-30,
+        stroke:v===0?css("--axis"):css("--grid"),"stroke-width":v===0?1.5:1}));
+    });
+    pan.rows.forEach((r,i)=>{
+      const y=mt+10+i*50, c=r.v>0?css("--s1"):css("--s2");
+      const x0=Math.min(X(0),X(r.v)), w=Math.abs(X(r.v)-X(0));
+      const b=el("rect",{x:x0,y,width:Math.max(2,w),height:18,rx:4,fill:c,"fill-opacity":r.sig?1:.3});
+      hover(b,`${r.t} · ${pan.fmt(r.v)}${r.sig?"":"（有意なし）"}`);s.appendChild(b);
+      const lb=el("text",{x:ox+ml-12,y:y+13,class:"dlab","text-anchor":"end"});lb.textContent=r.t;s.appendChild(lb);
+      const vt=el("text",{x:(r.v>=0?X(r.v):X(0))+8,y:y+13,class:"dlab","text-anchor":"start"});
+      vt.textContent=pan.fmt(r.v)+(r.sig?"":" n.s.");s.appendChild(vt);
+    });
+  });
+  const n=el("text",{x:W-16,y:H-6,class:"ax","text-anchor":"end"});
+  n.textContent="1,810エディション・203シリーズ・塗りつぶし = p<0.05";s.appendChild(n);
+})();
+
+/* ---- 18. horse race: retention vs culture on survival ---- */
+(function(){
+  const host=document.getElementById("c-horse");
+  const W=880,H=300,s=svg(host,W,H);
+  // left: tercile bars, two groups
+  const ml=48,mt=26,mb=64,LW=520;
+  const groups=[
+    {t:"定着率の三分位",c:css("--s1"),vals:[61.3,44.4,30.2]},
+    {t:"cohort_ratio の三分位",c:css("--muted"),vals:[56.2,60.3,30.8]}];
+  const vmax=70, Y=v=>mt+(1-v/vmax)*(H-mt-mb);
+  for(let v=0;v<=60;v+=20){
+    s.appendChild(el("line",{x1:ml,x2:LW,y1:Y(v),y2:Y(v),class:"gl"}));
+    const t=el("text",{x:ml-8,y:Y(v)+4,class:"ax","text-anchor":"end"});t.textContent=v+"%";s.appendChild(t);
+  }
+  const gw=(LW-ml)/2;
+  groups.forEach((g,gi)=>{
+    const bw=gw/3;
+    g.vals.forEach((v,i)=>{
+      const x=ml+gi*gw+i*bw+8,w=bw-16,y=Y(v);
+      const r=el("rect",{x,y,width:w,height:Y(0)-y,rx:4,fill:g.c,"fill-opacity":.45+.275*i});
+      hover(r,`${g.t} ${["低","中","高"][i]} · 停止 ${v}%`);s.appendChild(r);
+      const t=el("text",{x:x+w/2,y:y-7,class:"dlab","text-anchor":"middle"});t.textContent=v.toFixed(0)+"%";s.appendChild(t);
+      const l=el("text",{x:x+w/2,y:H-mb+18,class:"ax","text-anchor":"middle"});l.textContent=["低","中","高"][i];s.appendChild(l);
+    });
+    const gt=el("text",{x:ml+gi*gw+gw/2,y:H-mb+38,class:"axlab","text-anchor":"middle"});gt.textContent=g.t;s.appendChild(gt);
+  });
+  s.appendChild(el("line",{x1:ml,x2:LW,y1:Y(0),y2:Y(0),class:"bl"}));
+  const t1=el("text",{x:ml,y:12,class:"smt"});t1.textContent="止まったシリーズの割合";s.appendChild(t1);
+  // right: partial correlations
+  const rx=LW+80,RW=W-rx-70;
+  const t2=el("text",{x:rx,y:12,class:"smt"});t2.textContent="停止との partial 順位相関";s.appendChild(t2);
+  const items=[
+    {t:"定着率 | 文化を統制",v:-0.218,sig:true},
+    {t:"文化 | 定着率を統制",v:-0.052,sig:false}];
+  const emax=0.25, EX=v=>rx+(-v)/emax*RW;
+  items.forEach((it,i)=>{
+    const y=56+i*74;
+    const lb=el("text",{x:rx,y:y-10,class:"ax"});lb.textContent=it.t;s.appendChild(lb);
+    const b=el("rect",{x:rx,y,width:Math.max(2,EX(it.v)-rx),height:16,rx:4,fill:css("--s2"),"fill-opacity":it.sig?1:.3});
+    hover(b,`${it.t} · ρ=${it.v}${it.sig?" (p=0.004)":" (p=0.47)"}`);s.appendChild(b);
+    const vt=el("text",{x:EX(it.v)+8,y:y+13,class:"dlab"});
+    vt.textContent=it.v.toFixed(3)+(it.sig?"":" n.s.");s.appendChild(vt);
+  });
+  s.appendChild(el("line",{x1:rx,x2:rx,y1:44,y2:H-mb+4,class:"bl"}));
+  table(document.getElementById("t-horse"),["","文化 低","文化 高"],
+    [["定着 低","52.8% (n=53)","58.5% (n=41)"],["定着 高","43.9% (n=41)","28.3% (n=53)"]]);
+})();
+
+/* ---- 19. diaspora ---- */
+(function(){
+  const host=document.getElementById("c-diaspora");
+  const W=880,H=190,ml=310,mr=110,mt=30,s=svg(host,W,H);
+  const rows=[
+    {t:"死んだシリーズ・最終回の参加者",v:48.2,n:"n=2,773",c:css("--s2")},
+    {t:"同・常連（2回以上参加）",v:47.3,n:"n=336",c:css("--s2")},
+    {t:"継続中シリーズの参加者",v:38.3,n:"n=105,268",c:css("--s1")}];
+  const X=v=>ml+v/60*(W-ml-mr);
+  [0,20,40,60].forEach(v=>{
+    s.appendChild(el("line",{x1:X(v),x2:X(v),y1:mt-8,y2:H-24,stroke:v===0?css("--axis"):css("--grid"),"stroke-width":v===0?1.5:1}));
+    const t=el("text",{x:X(v),y:mt-14,class:"ax","text-anchor":"middle"});t.textContent=v+"%";s.appendChild(t);
+  });
+  rows.forEach((r,i)=>{
+    const y=mt+6+i*44;
+    const b=el("rect",{x:X(0),y,width:X(r.v)-X(0),height:18,rx:4,fill:r.c});
+    hover(b,`${r.t} · ${r.v}% (${r.n})`);s.appendChild(b);
+    const lb=el("text",{x:ml-14,y:y+13,class:"dlab","text-anchor":"end"});lb.textContent=r.t;s.appendChild(lb);
+    const vt=el("text",{x:X(r.v)+8,y:y+13,class:"dlab"});vt.textContent=r.v.toFixed(1)+"%";s.appendChild(vt);
+  });
+  const n=el("text",{x:W-16,y:H-4,class:"ax","text-anchor":"end"});
+  n.textContent="2024年以前の回・標本内のみ観測（すべて下界）";s.appendChild(n);
 })();
 
 /* ---- 15. cadence trade-off ---- */
