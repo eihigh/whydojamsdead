@@ -65,8 +65,8 @@ csv.field_size_limit(10**9)
 # Ratings the average participant gives when jam size is not the constraint.
 # Measured, not guessed: median `given` across stratified-sample editions
 # that actually ran participant voting and where the cap does not bind.
-# Re-run `analyze ratings` and update this if the sample changes -- every
-# effort_ratio scales inversely with it.
+# Re-measure and update this if the sample changes -- every effort_ratio
+# scales inversely with it.
 TYPICAL_EFFORT = 12.5
 
 FIELDS = [

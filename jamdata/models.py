@@ -4,19 +4,18 @@ Unlike the rest of jamdata (stdlib only), this module requires:
 
     pip install numpy scipy scikit-learn pandas statsmodels
 
-Two subcommands:
+Subcommands:
 
-  clusters -- the unsupervised check on the venue typology, done
-              properly: Gaussian mixtures selected by BIC, Ward
-              hierarchical clustering (dendrogram coordinates exported
-              for the report), HDBSCAN as a density-based test of
-              "continuum vs real clusters", and ARI against the
-              hand-made six types.
-  hazard   -- the discrete-time survival model the README always
-              promised: one row per (series, edition) transition,
-              logit of "the series ends here" on early-half retention,
-              cohort_ratio, size, cadence, and venue type, with
-              standard errors clustered by series.
+  clusters -- unsupervised structure check on VENUES (series):
+              Gaussian mixtures selected by BIC, Ward hierarchical
+              clustering (dendrogram coordinates exportable), and
+              HDBSCAN as a density-based test of "continuum vs real
+              clusters".
+  hazard   -- discrete-time survival model: one row per
+              (series, edition) transition, logit of "the series ends
+              here" on early-half retention, cohort_ratio, size,
+              cadence, and edition count, with standard errors
+              clustered by series.
   people   -- the same unsupervised check applied to AUTHORS: repeat
               authors featurized (appearances, mobility, giving,
               receiving, span, home-venue size), GMM by BIC, HDBSCAN
@@ -27,7 +26,7 @@ Two subcommands:
               whether home-base relationships predict survival beyond
               retention.
 
-Feature construction is shared with jamdata.deep via _typology_rows.
+Feature construction is shared via jamdata.features.
 """
 
 import argparse
@@ -36,11 +35,11 @@ import sys
 import numpy as np
 import pandas as pd
 
-from . import deep
+from . import features
 
 
 def build_features(args):
-    rows = deep._typology_rows(args)
+    rows = features.venue_rows(args)
     df = pd.DataFrame(rows)
     feats = ["vet", "ext", "logNout", "logSize", "logGap"]
     X = (df[feats] - df[feats].mean()) / df[feats].std(ddof=0)
@@ -73,42 +72,32 @@ def cmd_clusters(args):
     n_cl = len(set(hdb.labels_)) - (1 if -1 in hdb.labels_ else 0)
     print(f"\nHDBSCAN (min_cluster_size=8): {n_cl} density clusters, "
           f"{noise:.0%} of series labeled noise")
-    print("A mostly-noise answer means the space has no dense islands -- the")
-    print("venue types are interpretive regions of a continuum, not discoveries.")
+    print("A mostly-noise answer means the space has no dense islands -- any")
+    print("venue taxonomy is interpretive regions of a continuum, not discoveries.")
 
     gm = GaussianMixture(n_components=k_best, n_init=20, random_state=0,
                          covariance_type="full").fit(X)
     lab = gm.predict(X)
-    print(f"\nGMM k={k_best} vs hand typology: "
-          f"ARI {adjusted_rand_score(df['type'], lab):.3f}")
     df["cluster"] = lab
     prof = df.groupby("cluster").agg(
         n=("sid", "size"), stopped=("dead", "mean"), vet=("vet", "median"),
         ext=("ext", "median"), Nout=("Nout", "median"), ret=("ret", "median"),
         gap=("logGap", lambda s: 10 ** s.median()),
     ).sort_values("stopped")
+    print(f"\nGMM k={k_best} cluster profiles:")
     for c, r in prof.iterrows():
-        top = df[df.cluster == c]["type"].value_counts().head(3)
-        top = ", ".join(f"{t}:{v}" for t, v in top.items())
         print(f"  n={r['n']:<3.0f} stopped {r['stopped']:.0%}  vet {r['vet']:.0%} "
               f"ext {r['ext']:.2f} N_out {r['Nout']:.0f} gap {r['gap']:.0f}d "
-              f"ret {r['ret']:.1%}  [{top}]")
+              f"ret {r['ret']:.1%}")
 
     Z = linkage(X, method="ward")
     for k in (4, 6):
         wl = fcluster(Z, k, criterion="maxclust")
-        print(f"Ward k={k}: ARI vs types {adjusted_rand_score(df['type'], wl):.3f}, "
-              f"ARI vs GMM {adjusted_rand_score(lab, wl):.3f}")
+        print(f"Ward k={k}: ARI vs GMM {adjusted_rand_score(lab, wl):.3f}")
 
     if args.dendro_out:
-        dd = dendrogram(Z, no_plot=True, truncate_mode="lastp", p=24)
         import json
-        leaves = []
-        for leaf_x, cnt in zip(dd["ivl"], [1] * len(dd["ivl"])):
-            leaves.append(str(leaf_x))
-        # per merged leaf: size, stopped share, dominant type
-        order = dendrogram(Z, no_plot=True)["leaves"]
-        wl = fcluster(Z, 24, criterion="maxclust")
+        dd = dendrogram(Z, no_plot=True, truncate_mode="lastp", p=24)
         out = {"icoord": dd["icoord"], "dcoord": dd["dcoord"], "ivl": dd["ivl"]}
         with open(args.dendro_out, "w") as fh:
             json.dump(out, fh)
@@ -129,7 +118,7 @@ def cmd_hazard(args):
     with open(args.flows, encoding="utf-8") as fh:
         by_s = defaultdict(list)
         for r in csv.DictReader(fh):
-            v = deep._f(r["retention_rate"])
+            v = features._f(r["retention_rate"])
             if v is not None:
                 by_s[r["series_id"]].append((int(r["edition_index"]), v))
     for sid, vals in by_s.items():
@@ -156,7 +145,7 @@ def cmd_hazard(args):
         for i, e in enumerate(es):
             if i == n - 1 and not dead:
                 continue  # censored
-            subs = deep._f(e["submissions"]) or 1
+            subs = features._f(e["submissions"]) or 1
             rows.append(dict(
                 sid=sid, event=int(i == n - 1 and dead),
                 edition_index=i, log_size=np.log10(max(subs, 1)),
@@ -165,10 +154,10 @@ def cmd_hazard(args):
             ))
     haz = pd.DataFrame(rows)
     # series-level covariates
-    for col in ("vet", "ext", "logNout", "logGap", "type"):
+    for col in ("vet", "ext", "logNout", "logGap"):
         haz[col] = haz["sid"].map(tp[col])
     with open(args.growth, encoding="utf-8") as fh:
-        cr = {r["series_id"]: deep._f(r.get("cohort_ratio"))
+        cr = {r["series_id"]: features._f(r.get("cohort_ratio"))
               for r in csv.DictReader(fh)}
     haz["cohort"] = haz["sid"].map(cr)
     haz = haz.dropna(subset=["cohort"])
@@ -178,7 +167,8 @@ def cmd_hazard(args):
           f"events (final editions of dead series): {haz.event.sum()}")
 
     m = smf.logit(
-        "event ~ early_ret10 + cohort + log_size + edition_index + logGap + C(type)",
+        "event ~ early_ret10 + cohort + log_size + edition_index + logGap"
+        " + vet + ext + logNout",
         data=haz).fit(disp=0, cov_type="cluster", cov_kwds={"groups": haz["sid"]})
     print("\ndiscrete-time hazard (logit, SE clustered by series), odds ratios:")
     orr = np.exp(m.params)
@@ -188,8 +178,6 @@ def cmd_hazard(args):
         print(f"  {name:<22} OR {orr[name]:.3f}  [{ci.loc[name, 0]:.3f}, "
               f"{ci.loc[name, 1]:.3f}]  p={m.pvalues[name]:.4f}{star}")
     print("\nearly_ret10 is the odds ratio per +10pt of early-half retention.")
-    print("If it stays below 1 with everything controlled, the paper's central")
-    print("claim survives its first true multivariate model.")
 
 
 def _author_frame(args):
@@ -207,7 +195,7 @@ def _author_frame(args):
     with open(args.editions, encoding="utf-8") as fh:
         for r in csv.DictReader(fh):
             jid = slug_to_id.get(r["slug"])
-            t = deep.parse_ts(r["ended_at"])
+            t = features.parse_ts(r["ended_at"])
             if jid and t:
                 jam_series[jid] = r["series_id"]
                 jam_time[jid] = t
@@ -218,7 +206,7 @@ def _author_frame(args):
             if jid not in jam_series or not r["author_id"]:
                 continue
             recs.append((r["author_id"], jid, jam_series[jid], jam_time[jid],
-                         deep._f(r["coolness"]), deep._f(r["rating_count"])))
+                         features._f(r["coolness"]), features._f(r["rating_count"])))
     df = pd.DataFrame(recs, columns=["aid", "jid", "sid", "t", "give", "recv"])
     for col in ("give", "recv"):
         df[col + "_p"] = df.groupby("jid")[col].rank(pct=True)
@@ -335,7 +323,7 @@ def cmd_dyads(args):
     with open(args.growth, encoding="utf-8") as fh:
         growth = {r["series_id"]: r for r in csv.DictReader(fh)}
     per["dead"] = [1 if growth.get(s, {}).get("status") == "dead" else 0 for s in per.index]
-    per["ret"] = [deep._f(growth.get(s, {}).get("retention")) for s in per.index]
+    per["ret"] = [features._f(growth.get(s, {}).get("retention")) for s in per.index]
     per = per.dropna(subset=["ret"])
     from scipy.stats import spearmanr
     r_hd, p_hd = spearmanr(per["home_share"], per["dead"])
