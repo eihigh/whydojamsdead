@@ -86,6 +86,7 @@ FIELDS = [
     "given",
     "effort_ratio",
     "cap_binds",
+    "cohort_ratio",
     "closure",
     "zero_share",
     "p10",
@@ -119,6 +120,41 @@ def parse_any(s):
         except (ValueError, TypeError):
             continue
     return None
+
+
+COHORT_BUCKETS = [(5, 40), (41, 120), (121, 400), (401, 10**9)]
+
+
+def cohort_key(n, year):
+    for lo, hi in COHORT_BUCKETS:
+        if lo <= n <= hi:
+            return (year, f"{lo}-{hi if hi < 10**9 else '+'}")
+    return None
+
+
+def add_cohort_ratio(rows, min_cell=5):
+    """given, divided by the median `given` of same-year same-size editions.
+
+    TYPICAL_EFFORT is a single global constant, and it moved 13.6 -> 12.0 ->
+    10.2 as the sample widened, dragging every effort_ratio with it. It also
+    hides that the platform trend is not uniform: between 2022 and 2026 the
+    5-40 entry cohort fell 16% while the 401+ cohort was flat. Benchmarking
+    each edition against its own year and size cohort removes both problems,
+    and turns "ratings fell" into the question that matters -- did this jam
+    fall relative to comparable jams, or with them?
+    """
+    groups = defaultdict(list)
+    for r in rows:
+        k = cohort_key(r["n_entries"], r["year"])
+        if k and r["has_voting"]:
+            groups[k].append(r["given"])
+
+    medians = {k: statistics.median(v) for k, v in groups.items() if len(v) >= min_cell}
+    for r in rows:
+        k = cohort_key(r["n_entries"], r["year"])
+        m = medians.get(k)
+        r["cohort_ratio"] = round(r["given"] / m, 3) if (m and r["has_voting"]) else ""
+    return rows
 
 
 def compute(entries_by_jam, jam_meta):
@@ -224,7 +260,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     by_jam, meta = load(args.entries, args.editions, args.jam_pages, args.jams)
-    rows = compute(by_jam, meta)
+    rows = add_cohort_ratio(compute(by_jam, meta))
     rows.sort(key=lambda r: (r["series_id"], str(r["ended_at"])))
 
     with open(args.out, "w", newline="", encoding="utf-8") as f:
