@@ -118,6 +118,7 @@ python3 -m jamdata.alumni account    # 玄関口の会計: デビューコホー
 python3 -m jamdata.alumni cases      # 事例検証: 名前つき会場の卒業生の運命と受益者リフト
 
 python3 -m jamdata.tribes detect     # 部族検出: 回廊グラフの Louvain 分割と部族別人口動態
+python3 -m jamdata.tribes flows      # 部族間流動: 部族×部族の移動量・リフト・純交換・移動時キャリア段階
 python3 -m jamdata.tribes cases      # 事例検証: 既知ニッチ(東方・作曲・FOSS等)の部族配置
 ```
 

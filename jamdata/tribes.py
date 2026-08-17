@@ -25,6 +25,10 @@ Per tribe:
 Subcommands:
 
   detect -- partition and per-tribe demographic table.
+  flows  -- tribe x tribe movement: volumes, independence lifts, net
+            balances, arrival composition per tribe, and the career
+            stage (appearance index) of movers on each corridor --
+            does the craft tribe absorb the pool's experienced people?
   cases  -- where the named niches landed, with tribe rosters.
 """
 
@@ -121,6 +125,71 @@ def cmd_detect(args):
     print("trend = appearances/year 2023-26 vs 2019-22 (>1 = growing).")
 
 
+def cmd_flows(args):
+    edges, flow, G, comms, mod = detect(args)
+    where = {s: i for i, c in enumerate(comms) for s in c}
+    names = {i: " / ".join(
+        s.split("::", 1)[1][:14] for s in
+        ecosystem.venue_stats(edges).reindex(list(c))["arrivals"]
+        .nlargest(2).index) for i, c in enumerate(comms)}
+
+    f2 = flow.copy()
+    f2["ts"] = f2["src"].map(where)
+    f2["td"] = f2["dst"].map(where)
+    f2 = f2.dropna(subset=["ts", "td"]).astype({"ts": int, "td": int})
+    top = sorted(set(f2["ts"]) | set(f2["td"]))[:6]
+    M = (f2.groupby(["ts", "td"])["n"].sum()
+         .unstack(fill_value=0).reindex(index=top, columns=top, fill_value=0))
+    out, inn = M.sum(axis=1), M.sum(axis=0)
+    exp = np.outer(out, inn) / M.values.sum()
+    print("tribe x tribe moves (rows = from; lift vs independence in "
+          "brackets; diagonal = internal):")
+    for i in top:
+        cells = " ".join(
+            f"{M.loc[i, j]:>6.0f}[{M.loc[i, j] / exp[top.index(i), top.index(j)]:4.1f}]"
+            for j in top)
+        print(f"  t{i} {cells}  {names[i][:30]}")
+
+    print("\nnet exchange between tribe pairs (positive = row tribe gains):")
+    for i in top:
+        for j in top:
+            if j <= i:
+                continue
+            net = M.loc[j, i] - M.loc[i, j]
+            vol = M.loc[j, i] + M.loc[i, j]
+            if vol >= 100:
+                gain = i if net > 0 else j
+                print(f"  t{gain} +{abs(net):>4.0f} (of {vol:>5.0f} exchanged) "
+                      f"from t{j if gain == i else i}   "
+                      f"[{names[gain][:26]} <- {names[j if gain == i else i][:26]}]")
+
+    # career stage of movers per corridor
+    e = edges.sort_values(["aid", "t"]).copy()
+    e["k"] = e.groupby("aid").cumcount()
+    mv = e[e["prev"].notna() & (e["prev"] != e["sid"])].copy()
+    mv["ts"] = mv["prev"].map(where)
+    mv["td"] = mv["sid"].map(where)
+    mv = mv.dropna(subset=["ts", "td"]).astype({"ts": int, "td": int})
+    print("\ncareer stage at the move (median appearance index k):")
+    print(f"  all moves: {mv['k'].median():.0f}")
+    for a, b in [(0, 2), (2, 0), (0, 1), (1, 0), (1, 2), (2, 1)]:
+        sub = mv[(mv["ts"] == a) & (mv["td"] == b)]
+        if len(sub) >= 50:
+            print(f"  t{a} -> t{b}: k={sub['k'].median():.0f}  (n={len(sub)})")
+
+    # arrival composition of each big tribe
+    e["debut"] = e["prev"].isna()
+    print("\narrival composition (debut / same tribe / other tribes):")
+    for i in top:
+        c = comms[i]
+        sub = e[e["sid"].isin(c)]
+        deb = sub["debut"].mean()
+        prev_t = sub["prev"].map(where)
+        same = (prev_t == i).mean()
+        print(f"  t{i}: debut {deb:.0%}, intra {same:.0%}, "
+              f"cross {1 - deb - same:.0%}   {names[i][:30]}")
+
+
 def cmd_cases(args):
     edges, flow, G, comms, mod = detect(args)
     where = {}
@@ -147,7 +216,7 @@ def cmd_cases(args):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["detect", "cases"])
+    ap.add_argument("cmd", choices=["detect", "flows", "cases"])
     ap.add_argument("--editions", default="data/editions.csv")
     ap.add_argument("--entries", default="data/entries.csv")
     ap.add_argument("--jam-pages", default="data/jam_pages.csv")
@@ -155,7 +224,8 @@ def main(argv=None):
     ap.add_argument("--horizon", type=int, default=450)
     ap.add_argument("--min-edge", type=int, default=5)
     args = ap.parse_args(argv)
-    return {"detect": cmd_detect, "cases": cmd_cases}[args.cmd](args)
+    return {"detect": cmd_detect, "flows": cmd_flows,
+            "cases": cmd_cases}[args.cmd](args)
 
 
 if __name__ == "__main__":
